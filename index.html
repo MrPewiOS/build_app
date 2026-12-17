@@ -1,0 +1,2117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iOS Package Builder · deb / dylib / ipa / tipa</title>
+<style>
+:root{
+  --bg:#0b0e13; --panel:#12161f; --panel2:#171d29; --line:#232b3a;
+  --fg:#e6edf7; --dim:#8b97ab; --acc:#4ea1ff; --acc2:#7ef0c4; --bad:#ff6b7a; --warn:#ffb86b;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 15% -10%,#16233a 0%,#0b0e13 55%) ,#0b0e13;color:var(--fg);
+  font:14px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#131a26,#0e131c)}
+header h1{font-size:16px;margin:0;letter-spacing:.3px}
+header .sub{color:var(--dim);font-size:12px}
+header .spacer{flex:1}
+.btn{background:linear-gradient(180deg,#2a3a55,#1d2a3d);color:var(--fg);border:1px solid #3a4b66;
+  padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;transition:.15s}
+.btn:hover{filter:brightness(1.15)}
+.btn.primary{background:linear-gradient(180deg,#2f7ee0,#1e5fb8);border-color:#4b8fe8}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.mini{padding:2px 8px;font-size:12px;border-radius:6px}
+nav.tabs{display:flex;gap:6px;padding:12px 20px 0;flex-wrap:wrap}
+.tab{padding:8px 16px;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;
+  background:#0f141d;color:var(--dim);cursor:pointer;font-family:var(--mono);font-size:13px}
+.tab.active{background:var(--panel);color:#fff;border-color:#31415c}
+main{padding:0 20px 40px;max-width:1180px}
+.panel{display:none;background:var(--panel);border:1px solid #31415c;border-radius:0 12px 12px 12px;padding:18px}
+.panel.active{display:block}
+h2{font-size:14px;margin:18px 0 10px;color:var(--acc2);letter-spacing:.4px;font-weight:600}
+h2:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--dim)}
+input[type=text],input[type=number],select,textarea{
+  background:#0d1219;border:1px solid #2a3548;border-radius:8px;color:var(--fg);
+  padding:8px 10px;font:13px var(--mono);width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(78,161,255,.12)}
+textarea{resize:vertical;min-height:70px}
+.drop{border:1.5px dashed #33445f;border-radius:12px;padding:18px;text-align:center;color:var(--dim);
+  background:#0d131c;cursor:pointer;transition:.15s}
+.drop.over{border-color:var(--acc);background:#12203a;color:var(--fg)}
+.drop b{color:var(--fg)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+table.kv th{text-align:left;color:var(--dim);font-weight:400;width:150px;vertical-align:top;padding:5px 8px 5px 0;
+  border-bottom:1px solid #1c2432;font-size:12px}
+table.kv td{padding:5px 0;border-bottom:1px solid #1c2432;word-break:break-all;font-family:var(--mono);font-size:12px}
+table.list th{color:var(--dim);font-weight:500;font-size:12px;text-align:left;border-bottom:1px solid var(--line);padding:6px}
+table.list td{padding:5px 6px;border-bottom:1px solid #161d29;font-size:12px}
+td.mono,.mono{font-family:var(--mono)}
+input.pathin{padding:4px 7px;font-size:12px;background:#0b111a;border-color:#243148}
+input.pathin:focus{border-color:var(--acc)}
+.empty{color:#5d6a80;text-align:center;padding:14px;font-size:12px}
+.chk{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--fg);margin:8px 0}
+.chk input{accent-color:var(--acc)}
+.card{background:var(--panel2);border:1px solid #263349;border-radius:10px;padding:12px;margin-bottom:12px}
+.card-h{font-family:var(--mono);color:var(--acc);font-size:12px;margin-bottom:6px;letter-spacing:.5px}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:10px 0}
+.row > *{flex:1 1 200px}
+.row .btn{flex:0 0 auto}
+pre{background:#080b11;border:1px solid #1d2735;border-radius:8px;padding:10px;overflow:auto;
+  font:12px/1.5 var(--mono);color:#b9c7db;margin:6px 0;max-height:220px}
+#log{background:#080b11;border:1px solid #1d2735;border-radius:10px;height:190px;overflow:auto;
+  font:12px/1.6 var(--mono);padding:8px 10px;margin-top:10px}
+#log .line{white-space:pre-wrap;word-break:break-all;color:#93a1b8}
+#log .ok{color:#5ee0a8}
+#log .err{color:#ff7a88}
+#log .warn{color:#ffc178}
+#downloads{display:flex;flex-direction:column;gap:6px}
+#downloads .dl{display:flex;justify-content:space-between;gap:10px;background:#101a26;border:1px solid #22324a;
+  border-radius:8px;padding:7px 10px;font-size:12px;font-family:var(--mono)}
+#downloads a{color:var(--acc);text-decoration:none}
+#selftest-out{font-family:var(--mono);font-size:12px;margin-top:8px;display:flex;flex-direction:column;gap:3px}
+#selftest-out .t.ok{color:#5ee0a8}
+#selftest-out .t.err{color:#ff7a88}
+.good{color:#5ee0a8}
+.bad{color:#ff7a88}
+code{background:#0e1725;border:1px solid #1e2b40;border-radius:4px;padding:1px 5px;font-family:var(--mono);font-size:11.5px}
+.hint{color:var(--dim);font-size:12px;margin:6px 0 0}
+footer{color:#4d596e;font-size:11.5px;padding:0 20px 26px;font-family:var(--mono)}
+@media (max-width:640px){header h1{font-size:14px} main{padding:0 10px 30px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>iOS Package Builder</h1>
+    <div class="sub">Tất cả các gói nhị phân cục bộ cho deb, dylib, ipa và tipa (không cần máy chủ / không cần tải lên)</div>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn" id="run-selftest">Chạy tự kiểm tra</button>
+</header>
+
+<nav class="tabs">
+  <div class="tab active" data-tab="deb">① deb</div>
+  <div class="tab" data-tab="dylib">② dylib</div>
+  <div class="tab" data-tab="ipa">③ ipa</div>
+  <div class="tab" data-tab="tipa">④ tipa</div>
+</nav>
+
+<main>
+  <!-- ================= DEB ================= -->
+  <section class="panel active" id="panel-deb">
+    <h2>Debian 包（Cydia / Sileo / TrollStore 可装的 .deb）</h2>
+    <div class="grid">
+      <label class="f">Bundle id Package<input type="text" id="deb-id" value="dev.6007.demo"></label>
+      <label class="f">Tên Gói<input type="text" id="deb-name" value="MrPewiOS Demo"></label>
+      <label class="f">Phiên bản<input type="text" id="deb-version" value="1.0.0"></label>
+      <label class="f">Cấu trúc hiển thị
+        <select id="deb-arch">
+          <option>iphoneos-arm64</option>
+          <option>iphoneos-arm</option>
+          <option>all</option>
+        </select>
+      </label>
+      <label class="f">Người duy trì<input type="text" id="deb-maint" value="MrPewiOS &lt;mrp@example.com&gt;"></label>
+      <label class="f">Section<input type="text" id="deb-section" value="Tweaks"></label>
+      <label class="f">Depends<input type="text" id="deb-depends" placeholder="mobilesubstrate (>= 0.9.5000)"></label>
+      <label class="f">Homepage<input type="text" id="deb-home" placeholder="https://example.com"></label>
+    </div>
+    <label class="f" style="margin-top:12px">Description
+      <textarea id="deb-desc">MrPewiOS </textarea>
+    </label>
+    <label class="chk"><input type="checkbox" id="deb-rootless" checked> rootless 布局（iPhone XS 及以上 / iOS 15+：载荷自动加 <code>var/jb</code> 前缀）</label>
+
+    <h2>Tải tập tin</h2>
+    <div class="drop" id="deb-drop">
+      <b>Nhấp để chọn tập tin</b>，File dylib, plist, v.v<br>
+      <span style="font-size:12px">（dylib Theo mặc định, giảm xuống Library/MobileSubstrate/DynamicLibraries/）</span>
+    </div>
+    <input type="file" id="deb-input" multiple hidden>
+    <div class="row" style="margin-top:10px">
+      <button class="btn mini" id="deb-pick">Chọn tập tin</button>
+      <button class="btn mini" id="deb-clear">Trống rỗng</button>
+      <span class="hint">Tổng tải hiện tại: <b id="deb-size">0 B</b></span>
+    </div>
+    <table class="list">
+      <thead><tr><th>Đường dẫn cài đặt</th><th>Kích cỡ</th><th>Thẩm quyền</th><th></th></tr></thead>
+      <tbody id="deb-filelist"><tr><td colspan="4" class="empty">Không tải tệp nào trong thời gian này</td></tr></tbody>
+    </table>
+
+    <div class="card" style="margin-top:12px">
+      <div class="card-h">Đóng gói bằng một cú nhấp chuột từ trang DYLIB</div>
+      <div class="row">
+        <label class="f">Đường dẫn cài đặt<input type="text" id="deb-dylib-path" value="Library/MobileSubstrate/DynamicLibraries/libdemo.dylib"></label>
+        <label class="f">Có hiệu lực ID gói ứng dụng（Tự động tạo bộ lọc plist）<input type="text" id="deb-filter-ids" value="com.apple.springboard"></label>
+        <button class="btn" id="deb-add-dylib">Thêm tải</button>
+      </div>
+    </div>
+
+    <h2>Kịch bản bảo trì (tùy chọn)</h2>
+    <div class="grid">
+      <label class="f">preinst<textarea id="deb-preinst" placeholder="#!/bin/bash"></textarea></label>
+      <label class="f">postinst<textarea id="deb-postinst" placeholder="#!/bin/bash
+/usr/bin/killall -9 SpringBoard"></textarea></label>
+      <label class="f">prerm<textarea id="deb-prerm"></textarea></label>
+      <label class="f">postrm<textarea id="deb-postrm"></textarea></label>
+    </div>
+
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" id="deb-build">Tạo ra .deb</button>
+    </div>
+    <h2>Control</h2>
+    <pre id="deb-preview">（Hiển thị sau thế hệ）</pre>
+  </section>
+
+  <!-- ================= DYLIB ================= -->
+  <section class="panel" id="panel-dylib">
+    <h2>Phân tích / viết lại Mach-O (arm64 dylib, tệp thực thi, nhị phân béo)</h2>
+    <div class="drop" id="dy-drop"><b>Kéo vào tệp .dylib / thực thi</b>，Hoặc nhấp vào nút bên dưới để chọn</div>
+    <div class="row"><button class="btn mini" id="dy-pick">Chọn tập tin Mach-O</button></div>
+    <input type="file" id="dy-input" hidden>
+    <div id="dy-report" style="margin-top:14px"><div class="empty">Hệ thống nhị phân vẫn chưa được tải.</div></div>
+    <div id="dy-actions" style="display:none">
+      <h2>改写 tên cài đặt（LC_ID_DYLIB）</h2>
+      <div class="row">
+        <label class="f">新的 tên cài đặt<input type="text" id="dy-id" value="@rpath/libdemo.dylib"></label>
+        <button class="btn" id="dy-rename">Viết lại và tải xuống</button>
+      </div>
+      <p class="hint">Chỉ có thể ghi các đường dẫn có độ dài bằng nhau hoặc ngắn hơn (ghi đè lên các chuỗi tại chỗ mà không thay đổi cấu trúc tệp).</p>
+
+      <h2>插入依赖（LC_LOAD_DYLIB）</h2>
+      <div class="row">
+        <label class="f">Đường dẫn phụ thuộc<input type="text" id="dy-dep" value="@executable_path/Frameworks/libhook.dylib"></label>
+        <label class="chk" style="flex:0 0 auto"><input type="checkbox" id="dy-weak"> Liên kết yếu（LC_LOAD_WEAK_DYLIB）</label>
+        <button class="btn" id="dy-inject">Chèn và tải xuống</button>
+      </div>
+      <p class="hint">写入Khoảng cách headerpad; nếu lề là 0, một lỗi sẽ được báo cáo rõ ràng (chỉ ra rằng headerpad không còn khi biên dịch nhị phân được biên dịch). Sau khi sửa đổi, bạn cần ký lại với ldid/codesign.</p>
+
+      <h2>Phân chia nhị phân béo</h2>
+      <div class="row">
+        <select id="dy-slice"></select>
+        <button class="btn" id="dy-export">Xuất kiến trúc lát</button>
+      </div>
+
+      <h2>Tạo ra MobileSubstrate </h2>
+      <div class="row">
+        <label class="f">Có hiệu lực Bundle ID（Khoảng trắng/phim cách nhau）<input type="text" id="dy-bundles" value="com.apple.springboard"></label>
+        <button class="btn" id="dy-plist">下载 .plist</button>
+      </div>
+      <h2>头部字节</h2>
+      <pre id="dy-hex"></pre>
+    </div>
+  </section>
+
+  <!-- ================= IPA ================= -->
+  <section class="panel" id="panel-ipa">
+    <h2>IPA 构建 / 重打包</h2>
+    <div class="row">
+      <label class="chk"><input type="radio" name="ipa-mode" value="folder" checked> 从 .app 文件夹构建</label>
+      <label class="chk"><input type="radio" name="ipa-mode" value="repack"> 从现有 .ipa 重打包（可注入 dylib）</label>
+    </div>
+
+    <div id="ipa-folder-box">
+      <div class="drop" id="ipa-folder-drop" onclick="document.getElementById('ipa-folder').click()">
+        <b>选择 .app 所在的文件夹</b>（会自动 Find 出 .app 并放入 Payload/）
+      </div>
+      <input type="file" id="ipa-folder" webkitdirectory directory multiple hidden>
+      <p class="hint">浏览器只能读文件夹内容，无法保留原始权限位；主程序会被自动设为 0755。</p>
+    </div>
+
+    <div id="ipa-repack-box" style="display:none">
+      <div class="drop" id="ipa-drop"><b>拖入 .ipa</b>，或点击下方按钮载入</div>
+      <div class="row"><button class="btn mini" id="ipa-load">选择 .ipa 文件</button></div>
+      <input type="file" id="ipa-input" accept=".ipa,.zip" hidden>
+      <h2>结构信息</h2>
+      <div id="ipa-struct"><div class="empty">未载入</div></div>
+      <h2>重打包选项</h2>
+      <label class="chk"><input type="checkbox" id="ipa-strip"> 移除 PlugIns / Watch / AppClips（去掉扩展，安装更稳）</label>
+      <label class="chk"><input type="checkbox" id="ipa-drop-mac" checked> 剔除 __MACOSX 与 ._ AppleDouble 残留</label>
+      <h2>注入 dylib（可选）</h2>
+      <div class="row">
+        <input type="file" id="ipa-inj-input" accept=".dylib">
+        <label class="f">注入路径（会被写进 LC_LOAD_DYLIB）<input type="text" id="ipa-inj-path" placeholder="@executable_path/Frameworks/libhook.dylib"></label>
+      </div>
+      <p class="hint">主程序需要有 headerpad 且未加密；注入后必须重新签名才能被 iOS 加载。</p>
+    </div>
+
+    <div class="row" style="margin-top:14px">
+      <label class="f">输出文件名（不带扩展）<input type="text" id="ipa-outname" placeholder="MyApp"></label>
+      <button class="btn primary" id="ipa-build">生成 .ipa</button>
+    </div>
+  </section>
+
+  <!-- ================= TIPA ================= -->
+  <section class="panel" id="panel-tipa">
+    <h2>TrollStore 安装包（.tipa）</h2>
+    <div class="drop" id="ti-drop"><b>拖入 .ipa / .tipa</b>，先体检再输出 TrollStore 可识别的包</div>
+    <div class="row"><button class="btn mini" id="ti-load">选择 ipa 文件</button></div>
+    <input type="file" id="ti-input" accept=".ipa,.tipa,.zip" hidden>
+    <h2>体检报告</h2>
+    <div id="ti-report"><div class="empty">未载入</div></div>
+    <h2>输出</h2>
+    <label class="chk"><input type="checkbox" id="ti-strip" checked> 剔除扩展/插件与 macOS 残留，只保留主 app</label>
+    <div class="row">
+      <label class="f">输出文件名（不带扩展）<input type="text" id="ti-outname" placeholder="App"></label>
+      <button class="btn primary" id="ti-build" disabled>生成 .tipa</button>
+    </div>
+    <p class="hint">.tipa 与 .ipa 的 zip 结构一致，TrollStore 靠后缀识别；能否安装取决于主程序自身的签名状态（报告里会给出 ad-hoc / cryptid / entitlements 结论）。</p>
+  </section>
+
+  <h2 style="margin-top:22px">控制台</h2>
+  <div id="log"></div>
+  <h2>产物</h2>
+  <div id="downloads"><div class="empty">还没有生成文件</div></div>
+  <h2>自检结果</h2>
+  <div id="selftest-out"></div>
+</main>
+<footer>single-file · 所有解析与打包均在浏览器内完成 · Mach-O / tar / ar / zip / plist 全部自实现</footer>
+
+<script>
+/* ==== CORE ==== */
+/* iOS Package Builder — core engine (browser + node)
+ * 纯前端二进制处理：gzip / tar / ar(deb) / zip(ipa,tipa) / Mach-O / plist / codesign blob
+ */
+'use strict';
+
+const Core = (function () {
+  const te = new TextEncoder();
+  const td = new TextDecoder('utf-8');
+  const td16 = new TextDecoder('utf-16be');
+
+  /* ---------------------------------------------------------------- utils */
+  function cat(list) {
+    let n = 0;
+    for (const a of list) n += a.length;
+    const out = new Uint8Array(n);
+    let o = 0;
+    for (const a of list) { out.set(a, o); o += a.length; }
+    return out;
+  }
+  function al(n, a) { return Math.ceil(n / a) * a; }
+  function enc(s) { return te.encode(s); }
+  function dec(u8) { return td.decode(u8); }
+  function hex(n, w) { return '0x' + (n >>> 0).toString(16).padStart(w || 2, '0'); }
+
+  const CRC_TABLE = (function () {
+    const t = new Int32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c;
+    }
+    return t;
+  })();
+  function crc32(u8) {
+    let c = -1;
+    for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ -1) >>> 0;
+  }
+
+  async function pipe(u8, format, dir) {
+    const Ctor = dir === 'c' ? globalThis.CompressionStream : globalThis.DecompressionStream;
+    if (typeof Ctor !== 'function') throw new Error('当前运行环境缺少 CompressionStream/DecompressionStream');
+    const s = new Ctor(format);
+    const w = s.writable.getWriter();
+    w.write(u8); w.close();
+    const r = s.readable.getReader();
+    const chunks = [];
+    for (;;) {
+      const { done, value } = await r.read();
+      if (done) break;
+      chunks.push(value);
+    }
+    return cat(chunks);
+  }
+  async function gzip(u8) { return pipe(u8, 'gzip', 'c'); }
+  async function gunzip(u8) { return pipe(u8, 'gzip', 'd'); }
+
+  let _deflateOK = null;
+  async function deflateSupported() {
+    if (_deflateOK !== null) return _deflateOK;
+    try {
+      const r = await pipe(enc('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'), 'deflate-raw', 'c');
+      _deflateOK = r.length > 0;
+    } catch (e) { _deflateOK = false; }
+    return _deflateOK;
+  }
+  async function deflateRaw(u8) { return pipe(u8, 'deflate-raw', 'c'); }
+
+  /* 纯 JS raw inflate（读取标准 zip 的 method=8 条目，不依赖浏览器 API） */
+  function inflateRaw(src) {
+    let pos = 0, bitBuf = 0, bitCnt = 0;
+    let out = new Uint8Array(Math.max(4096, src.length * 4)), outPos = 0;
+    function ensure(n) {
+      if (outPos + n <= out.length) return;
+      let cap = out.length;
+      while (cap < outPos + n) cap *= 2;
+      const nb = new Uint8Array(cap);
+      nb.set(out.subarray(0, outPos));
+      out = nb;
+    }
+    function bits(n) {
+      while (bitCnt < n) {
+        if (pos >= src.length) throw new Error('inflate: 数据被截断');
+        bitBuf |= src[pos++] << bitCnt;
+        bitCnt += 8;
+      }
+      const v = bitBuf & ((1 << n) - 1);
+      bitBuf >>>= n;
+      bitCnt -= n;
+      return v;
+    }
+    function tree(lengths) {
+      const MAXB = 15;
+      const count = new Uint16Array(MAXB + 1);
+      for (let i = 0; i < lengths.length; i++) if (lengths[i]) count[lengths[i]]++;
+      const offs = new Uint16Array(MAXB + 1);
+      let total = 0;
+      for (let i = 1; i <= MAXB; i++) { offs[i] = total; total += count[i]; }
+      const symbols = new Uint16Array(total || 1);
+      const idx = Array.from(offs);
+      for (let s = 0; s < lengths.length; s++) {
+        const l = lengths[s];
+        if (l) symbols[idx[l]++] = s;
+      }
+      return { count, symbols };
+    }
+    function sym(t) {
+      let code = 0, first = 0, index = 0;
+      for (let len = 1; len <= 15; len++) {
+        code |= bits(1);
+        const c = t.count[len];
+        if (code - first < c) return t.symbols[index + (code - first)];
+        index += c; first = (first + c) << 1; code <<= 1;
+      }
+      throw new Error('inflate: 非法 Huffman 编码');
+    }
+
+    const LBASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+    const LEXT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+    const DBASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+    const DEXT = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+
+    let fixedLit = null, fixedDist = null;
+    let last = 0;
+    while (!last) {
+      last = bits(1);
+      const type = bits(2);
+      if (type === 0) {
+        bitBuf = 0; bitCnt = 0;
+        if (pos + 4 > src.length) throw new Error('inflate: stored 块头截断');
+        const len = src[pos] | (src[pos + 1] << 8);
+        pos += 4;
+        if (pos + len > src.length) throw new Error('inflate: stored 块数据截断');
+        ensure(len);
+        out.set(src.subarray(pos, pos + len), outPos);
+        outPos += len; pos += len;
+        continue;
+      }
+      let lit, dist;
+      if (type === 1) {
+        if (!fixedLit) {
+          const l = new Uint8Array(288);
+          for (let i = 0; i < 144; i++) l[i] = 8;
+          for (let i = 144; i < 256; i++) l[i] = 9;
+          for (let i = 256; i < 280; i++) l[i] = 7;
+          for (let i = 280; i < 288; i++) l[i] = 8;
+          fixedLit = tree(l);
+          const d = new Uint8Array(30).fill(5);
+          fixedDist = tree(d);
+        }
+        lit = fixedLit; dist = fixedDist;
+      } else if (type === 2) {
+        const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+        const order = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+        const cl = new Uint8Array(19);
+        for (let i = 0; i < hclen; i++) cl[order[i]] = bits(3);
+        const clTree = tree(cl);
+        const lens = new Uint8Array(hlit + hdist);
+        let i = 0;
+        while (i < lens.length) {
+          const s = sym(clTree);
+          if (s < 16) lens[i++] = s;
+          else if (s === 16) {
+            if (i === 0) throw new Error('inflate: 重复码无前值');
+            const prev = lens[i - 1], r = 3 + bits(2);
+            for (let k = 0; k < r && i < lens.length; k++) lens[i++] = prev;
+          } else if (s === 17) {
+            const r = 3 + bits(3);
+            for (let k = 0; k < r && i < lens.length; k++) lens[i++] = 0;
+          } else {
+            const r = 11 + bits(7);
+            for (let k = 0; k < r && i < lens.length; k++) lens[i++] = 0;
+          }
+        }
+        lit = tree(lens.subarray(0, hlit));
+        dist = tree(lens.subarray(hlit));
+      } else {
+        throw new Error('inflate: 非法块类型 3');
+      }
+      for (;;) {
+        const s = sym(lit);
+        if (s === 256) break;
+        if (s < 256) { ensure(1); out[outPos++] = s; continue; }
+        const li = s - 257;
+        if (li >= LBASE.length) throw new Error('inflate: 非法长度码');
+        const len = LBASE[li] + bits(LEXT[li]);
+        const dc = sym(dist);
+        if (dc >= DBASE.length) throw new Error('inflate: 非法距离码');
+        const d = DBASE[dc] + bits(DEXT[dc]);
+        if (d > outPos) throw new Error('inflate: 距离越界');
+        ensure(len);
+        for (let k = 0; k < len; k++) { out[outPos] = out[outPos - d]; outPos++; }
+      }
+    }
+    return out.subarray(0, outPos);
+  }
+
+  /* ----------------------------------------------------------------- tar */
+  function putStr(buf, off, s, len) {
+    let b = enc(s);
+    if (b.length > len) {
+      // 按字节截断时避免切碎多字节字符
+      let n = len;
+      while (n > 0 && (b[n] & 0xc0) === 0x80) n--;
+      b = b.subarray(0, n);
+    }
+    buf.set(b, off);
+  }
+  function putOct(buf, off, value, len) {
+    const s = Math.max(0, Math.floor(value)).toString(8);
+    if (s.length > len - 1) throw new Error('tar: 数值字段溢出 (' + s + ')');
+    const pad = len - 1 - s.length;
+    putStr(buf, off, '0'.repeat(pad) + s, len - 1);
+    buf[off + len - 1] = 0x20;
+  }
+  function tarHeader(o, name) {
+    const h = new Uint8Array(512);
+    putStr(h, 0, name, 100);
+    putOct(h, 100, o.mode === undefined ? 0o644 : o.mode, 8);
+    putOct(h, 108, o.uid || 0, 8);
+    putOct(h, 116, o.gid || 0, 8);
+    putOct(h, 124, o.size || 0, 12);
+    putOct(h, 136, o.mtime === undefined ? Math.floor(Date.now() / 1000) : o.mtime, 12);
+    h[156] = o.type ? o.type.charCodeAt(0) : 0x30;
+    putStr(h, 257, 'ustar', 6);
+    putStr(h, 263, '00', 2);
+    putStr(h, 265, o.uname || 'root', 32);
+    putStr(h, 297, o.gname || 'wheel', 32);
+    if (o.linkname) putStr(h, 157, o.linkname, 100);
+    tarChecksum(h);
+    return h;
+  }
+  function tarChecksum(h) {
+    for (let i = 148; i < 156; i++) h[i] = 0x20;
+    let sum = 0;
+    for (let i = 0; i < 512; i++) sum += h[i];
+    const cs = sum.toString(8).padStart(6, '0');
+    putStr(h, 148, cs, 6);
+    h[154] = 0; h[155] = 0x20;
+    return h;
+  }
+  /* entries: [{path, data?, type:'0'|'5', mode?, linkname?}] */
+  function tarCreate(entries) {
+    const parts = [];
+    for (const e of entries) {
+      let name = e.path.replace(/^\/+/, '');
+      const isDir = e.type === '5';
+      if (isDir && !name.endsWith('/')) name += '/';
+      let data = e.data || new Uint8Array(0);
+      if (enc(name).length > 100) {
+        // ustar 的 100/155 是字节上限；按字节寻址最长的合法 prefix，否则退回 GNU LongLink
+        let split = -1;
+        for (let i = Math.min(name.length - 1, 200); i >= 0; i--) {
+          if (name[i] !== '/') continue;
+          const pre = name.slice(0, i), rest = name.slice(i + 1);
+          if (!rest) continue;
+          if (enc(pre).length <= 155 && enc(rest).length <= 100) { split = i; break; }
+        }
+        const prefix = split >= 0 ? name.slice(0, split) : '';
+        const rest = split >= 0 ? name.slice(split + 1) : '';
+        if (split >= 0) {
+          const h = tarHeader({ ...e, size: isDir ? 0 : data.length }, rest);
+          putStr(h, 345, prefix, 155);
+          tarChecksum(h);
+          parts.push(h);
+        } else {
+          const payload = enc(name + '\0');
+          parts.push(tarHeader({ size: payload.length, type: 'L', mode: 0o644 }, '././@LongLink'), payload, new Uint8Array(al(payload.length, 512) - payload.length).fill(0));
+          const h = tarHeader({ ...e, size: isDir ? 0 : data.length }, name.slice(0, 100));
+          parts.push(h);
+        }
+      } else {
+        parts.push(tarHeader({ ...e, size: isDir ? 0 : data.length }, name));
+      }
+      if (!isDir && data.length) {
+        parts.push(data, new Uint8Array(al(data.length, 512) - data.length).fill(0));
+      }
+    }
+    parts.push(new Uint8Array(1024).fill(0));
+    return cat(parts);
+  }
+  function tarList(buf) {
+    const out = [];
+    let p = 0;
+    let pendingName = null;
+    while (p + 512 <= buf.length) {
+      const h = buf.subarray(p, p + 512);
+      let empty = true;
+      for (let i = 0; i < 512; i++) if (h[i] !== 0) { empty = false; break; }
+      if (empty) break;
+      const str = (o, l) => {
+        let s = '';
+        for (let i = o; i < o + l && h[i] !== 0; i++) s += String.fromCharCode(h[i]);
+        return s;
+      };
+      let name = str(0, 100);
+      const prefix = str(345, 155);
+      if (prefix) name = prefix + '/' + name;
+      const sizeStr = str(124, 12).trim();
+      const size = sizeStr ? parseInt(sizeStr, 8) : 0;
+      const type = String.fromCharCode(h[156] || 0x30);
+      if (type === 'L') {
+        let end = p + 512;
+        while (end < p + 512 + size && buf[end] !== 0) end++;
+        pendingName = dec(buf.subarray(p + 512, end));
+      } else {
+        if (pendingName) { name = pendingName; pendingName = null; }
+        out.push({ path: name, size, type, offset: p + 512 });
+      }
+      p += 512 + al(size, 512);
+    }
+    return out;
+  }
+
+  /* ---------------------------------------------------------------- ar (.deb) */
+  function arCreate(members) {
+    const parts = [enc('!<arch>\n')];
+    for (const m of members) {
+      if (m.name.length > 16) throw new Error('ar: 成员名过长');
+      const h = new Uint8Array(60).fill(0x20);
+      putStr(h, 0, m.name, 16);
+      putStr(h, 16, String(m.mtime || Math.floor(Date.now() / 1000)), 12);
+      putStr(h, 28, String(m.uid || 0), 6);
+      putStr(h, 34, String(m.gid || 0), 6);
+      putStr(h, 40, (m.mode || 0o100644).toString(8), 8);
+      putStr(h, 48, String(m.data.length), 10);
+      h[58] = 0x60; h[59] = 0x0a;
+      parts.push(h, m.data);
+      if (m.data.length % 2) parts.push(new Uint8Array([0x0a]));
+    }
+    return cat(parts);
+  }
+  function arList(buf) {
+    if (dec(buf.subarray(0, 8)) !== '!<arch>\n') throw new Error('ar: 魔数不匹配');
+    const out = [];
+    let p = 8;
+    while (p + 60 <= buf.length) {
+      const h = buf.subarray(p, p + 60);
+      const name = dec(h.subarray(0, 16)).trim().replace(/\/$/, '');
+      const size = parseInt(dec(h.subarray(48, 58)).trim(), 10) || 0;
+      const mode = parseInt(dec(h.subarray(40, 48)).trim(), 8) || 0;
+      out.push({ name, size, mode, offset: p + 60, data: buf.subarray(p + 60, p + 60 + size) });
+      p += 60 + size + (size % 2);
+    }
+    return out;
+  }
+
+  /* ---------------------------------------------------------------- zip */
+  function dosTime(d) {
+    const dt = d || new Date();
+    const time = (dt.getHours() << 11) | (dt.getMinutes() << 5) | (dt.getSeconds() >> 1);
+    const date = ((dt.getFullYear() - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate();
+    return { time: time & 0xffff, date: date & 0xffff };
+  }
+  /* entries: [{name, data, isDir, mode}] -> Uint8Array */
+  async function zipCreate(entries) {
+    const parts = [];
+    const central = [];
+    let offset = 0;
+    const canDef = await deflateSupported();
+    const stamp = dosTime(new Date());
+    const warnings = [];
+    for (const e of entries) {
+      const nameB = enc(e.name);
+      const isDir = !!e.isDir || e.name.endsWith('/');
+      const data = isDir ? new Uint8Array(0) : (e.data || new Uint8Array(0));
+      const nonAscii = /[^\x00-\x7f]/.test(e.name);
+      let method = 0, comp = data;
+      if (!isDir && canDef && data.length > 128) {
+        try {
+          const d = await deflateRaw(data);
+          if (d.length < data.length) { comp = d; method = 8; }
+        } catch (_) { /* 保留 store */ }
+      }
+      if (data.length > 0xfffffffe || offset > 0xfffffffe) throw new Error('zip: 超过 4GiB 需要 zip64，当前实现拒绝');
+      const flags = nonAscii ? 0x0800 : 0;
+      const localOffset = offset;
+      const crc = crc32(data);
+      const lh = new Uint8Array(30 + nameB.length);
+      const dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true);
+      dv.setUint16(6, flags, true);
+      dv.setUint16(8, method, true);
+      dv.setUint16(10, stamp.time, true);
+      dv.setUint16(12, stamp.date, true);
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, comp.length, true);
+      dv.setUint32(22, data.length, true);
+      dv.setUint16(26, nameB.length, true);
+      dv.setUint16(28, 0, true);
+      lh.set(nameB, 30);
+      parts.push(lh, comp);
+      offset += lh.length + comp.length;
+
+      const ch = new Uint8Array(46 + nameB.length);
+      const cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 0x031e, true);           // made by: unix, zip 3.0
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, flags, true);
+      cv.setUint16(10, method, true);
+      cv.setUint16(12, stamp.time, true);
+      cv.setUint16(14, stamp.date, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, comp.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameB.length, true);
+      cv.setUint32(42, localOffset, true);
+      const mode = e.mode || (isDir ? 0o40755 : 0o100644);
+      cv.setUint32(38, ((mode & 0xffff) << 16) >>> 0, true);
+      if (isDir) cv.setUint32(38, (((mode & 0xffff) << 16) | 0x10) >>> 0, true);
+      ch.set(nameB, 46);
+      central.push(ch);
+    }
+    const cdStart = offset;
+    const cd = cat(central);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, cd.length, true);
+    ev.setUint32(16, cdStart, true);
+    ev.setUint16(20, 0, true);
+    if (entries.length > 0xffff) throw new Error('zip: 条目数超过 65535 需要 zip64，当前实现拒绝');
+    return { data: cat([...parts, cd, eocd]), compressed: !!(await deflateSupported()), warnings };
+  }
+
+  async function inflateAny(comp, method) {
+    if (method === 0) return comp;
+    if (method === 8) {
+      try { return await pipe(comp, 'deflate-raw', 'd'); } catch (_) { return inflateRaw(comp); }
+    }
+    throw new Error('zip: 不支持的压缩方法 ' + method + '（仅支持 store/deflate）');
+  }
+
+  async function zipRead(buf) {
+    let eocd = -1;
+    for (let i = buf.length - 22; i >= 0 && i > buf.length - 22 - 65557; i--) {
+      if (buf[i] === 0x50 && buf[i + 1] === 0x4b && buf[i + 2] === 0x05 && buf[i + 3] === 0x06) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('zip: 找不到 EOCD（不是有效 zip）');
+    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    let count = dv.getUint16(eocd + 10, true);
+    let cdSize = dv.getUint32(eocd + 12, true);
+    let cdOff = dv.getUint32(eocd + 16, true);
+    if (count === 0xffff || cdOff === 0xffffffff) {
+      const loc = eocd - 20;
+      if (loc >= 0 && dv.getUint32(loc, true) === 0x07064b50) {
+        const z64 = Number(dv.getBigUint64(loc + 8, true));
+        const z = new DataView(buf.buffer, buf.byteOffset + z64);
+        if (z.getUint32(0, true) === 0x06064b50) {
+          count = Number(z.getBigUint64(32, true));
+          cdSize = Number(z.getBigUint64(40, true));
+          cdOff = Number(z.getBigUint64(48, true));
+        }
+      }
+    }
+    const entries = [];
+    let p = cdOff;
+    for (let i = 0; i < count; i++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('zip: 中央目录损坏 @' + p);
+      const method = dv.getUint16(p + 10, true);
+      const crc = dv.getUint32(p + 16, true);
+      let csize = dv.getUint32(p + 20, true);
+      let usize = dv.getUint32(p + 24, true);
+      const nameLen = dv.getUint16(p + 28, true);
+      const extraLen = dv.getUint16(p + 30, true);
+      const cmtLen = dv.getUint16(p + 32, true);
+      const ext = dv.getUint32(p + 38, true);
+      let lho = dv.getUint32(p + 42, true);
+      const name = dec(buf.subarray(p + 46, p + 46 + nameLen));
+      const extraStart = p + 46 + nameLen;
+      if (csize === 0xffffffff || usize === 0xffffffff || lho === 0xffffffff) {
+        let q = extraStart;
+        const end = extraStart + extraLen;
+        while (q + 4 <= end) {
+          const id = dv.getUint16(q, true), sz = dv.getUint16(q + 2, true);
+          if (id === 0x0001) {
+            let r = q + 4;
+            if (usize === 0xffffffff) { usize = Number(dv.getBigUint64(r, true)); r += 8; }
+            if (csize === 0xffffffff) { csize = Number(dv.getBigUint64(r, true)); r += 8; }
+            if (lho === 0xffffffff) { lho = Number(dv.getBigUint64(r, true)); r += 8; }
+            break;
+          }
+          q += 4 + sz;
+        }
+      }
+      const lNameLen = dv.getUint16(lho + 26, true);
+      const lExtraLen = dv.getUint16(lho + 28, true);
+      const dataStart = lho + 30 + lNameLen + lExtraLen;
+      entries.push({
+        name, method, crc, csize, usize, ext,
+        isDir: name.endsWith('/'),
+        mode: (ext >>> 16) || (name.endsWith('/') ? 0o40755 : 0o100644),
+        async bytes() {
+          const comp = buf.subarray(dataStart, dataStart + csize);
+          const raw = await inflateAny(comp, method);
+          if (raw.length !== usize) throw new Error('zip: 大小不符 ' + name);
+          return raw;
+        }
+      });
+      p = extraStart + extraLen + cmtLen;
+    }
+    return { entries, count, cdSize, cdOff };
+  }
+
+  /* ---------------------------------------------------------------- Mach-O */
+  const MACH = {
+    MH_MAGIC: 0xfeedface, MH_MAGIC_64: 0xfeedfacf,
+    MH_DYLIB: 6, MH_EXECUTE: 2, MH_BUNDLE: 8, MH_OBJECT: 1, MH_DYLINKER: 7,
+    FAT_MAGIC: 0xcafebabe, FAT_MAGIC_64: 0xcafebabf
+  };
+  const LC = {
+    SEGMENT: 0x1, SEGMENT_64: 0x19, SYMTAB: 0x2, DYSYMTAB: 0xb,
+    LOAD_DYLIB: 0xc, ID_DYLIB: 0xd, LOAD_WEAK_DYLIB: 0x80000018,
+    REEXPORT_DYLIB: 0x8000001f, LAZY_LOAD_DYLIB: 0x80000020,
+    LOAD_UPWARD_DYLIB: 0x80000023, CODE_SIGNATURE: 0x1d,
+    ENCRYPTION_INFO: 0x21, ENCRYPTION_INFO_64: 0x2c,
+    BUILD_VERSION: 0x32, VERSION_MIN_IPHONEOS: 0x25, RPATH: 0x8000001c, UUID: 0x1b
+  };
+  const DYLIB_CMDS = [LC.LOAD_DYLIB, LC.LOAD_WEAK_DYLIB, LC.REEXPORT_DYLIB, LC.LAZY_LOAD_DYLIB, LC.LOAD_UPWARD_DYLIB, LC.ID_DYLIB];
+
+  const ARCH = {
+    7: 'i386', 0x01000007: 'x86_64', 12: 'arm', 0x0100000c: 'arm64'
+  };
+  const SUBS = { 0x0100000c: { 0: 'arm64', 1: 'arm64v8', 2: 'arm64e', 9: 'arm64_32' }, 12: { 9: 'armv7', 10: 'armv7f', 11: 'armv7s', 12: 'armv7k', 14: 'armv6', 15: 'armv6m' } };
+  function archName(cpu, sub) {
+    const base = ARCH[cpu >>> 0] || hex(cpu >>> 0, 8);
+    const subName = SUBS[cpu >>> 0] && SUBS[cpu >>> 0][sub & 0x00ffffff];
+    return subName || base;
+  }
+  const PLATFORM = { 1: 'macOS', 2: 'iOS', 3: 'tvOS', 4: 'watchOS', 6: 'Mac Catalyst', 7: 'iOS Simulator', 11: 'visionOS' };
+  function ver(v) { return [(v >>> 16) & 0xffff, (v >>> 8) & 0xff, v & 0xff].join('.'); }
+  function filetypeName(t) {
+    return ({ 1: 'MH_OBJECT', 2: 'MH_EXECUTE', 6: 'MH_DYLIB', 7: 'MH_DYLINKER', 8: 'MH_BUNDLE', 9: 'MH_DYLIB_STUB', 10: 'MH_DSYM' })[t] || ('type ' + t);
+  }
+
+  function isFat(buf) {
+    return buf.length > 8 && buf[0] === 0xca && buf[1] === 0xfe && buf[2] === 0xba &&
+      (buf[3] === 0xbe || buf[3] === 0xbf);
+  }
+  function isMachO(buf) {
+    if (isFat(buf)) return true;
+    if (buf.length < 4) return false;
+    const m = new DataView(buf.buffer, buf.byteOffset).getUint32(0, true);
+    return m === MACH.MH_MAGIC || m === MACH.MH_MAGIC_64;
+  }
+
+  function parseThin(buf, base, size, innerOffset) {
+    const dv = new DataView(buf.buffer, buf.byteOffset + base, size);
+    const magic = dv.getUint32(0, true);
+    const is64 = magic === MACH.MH_MAGIC_64;
+    if (magic !== MACH.MH_MAGIC_64 && magic !== MACH.MH_MAGIC) throw new Error('Mach-O: magic 不匹配');
+    const hdrSize = is64 ? 32 : 28;
+    const out = {
+      offset: innerOffset || 0, size, is64,
+      cputype: dv.getUint32(4, true), cpusubtype: dv.getUint32(8, true),
+      filetype: dv.getUint32(12, true), ncmds: dv.getUint32(16, true),
+      sizeofcmds: dv.getUint32(20, true), flags: dv.getUint32(24, true),
+      dylibs: [], idDylib: null, rpaths: [], codeSig: null, encrypted: false, cryptid: 0,
+      platform: null, minOS: null, sdk: null, headerSize: hdrSize, firstSectionOffset: null,
+      uuid: null, integrity: {}
+    };
+    out.arch = archName(out.cputype, out.cpusubtype);
+    out.filetypeName = filetypeName(out.filetype);
+    let p = hdrSize;
+    const end = hdrSize + out.sizeofcmds;
+    for (let i = 0; i < out.ncmds && p + 8 <= end; i++) {
+      const cmd = dv.getUint32(p, true);
+      const cmdsize = dv.getUint32(p + 4, true);
+      if (cmdsize < 8 || p + cmdsize > end + 8) break;
+      if (cmd === LC.SEGMENT_64 || cmd === LC.SEGMENT) {
+        const seg64 = cmd === LC.SEGMENT_64;
+        const nsects = dv.getUint32(p + (seg64 ? 64 : 48), true);
+        const fileoff = seg64 ? Number(dv.getBigUint64(p + 40, true)) : dv.getUint32(p + 32, true);
+        const filesize = seg64 ? Number(dv.getBigUint64(p + 48, true)) : dv.getUint32(p + 36, true);
+        out.segments = out.segments || [];
+        out.segments.push({ name: str16(dv, p + 8), fileoff, filesize, nsects });
+        if (fileoff === 0) {
+          const sBase = p + (seg64 ? 72 : 56);
+          const sSize = seg64 ? 80 : 68;
+          for (let s = 0; s < nsects; s++) {
+            const o = sBase + s * sSize;
+            if (o + sSize > p + cmdsize) break;
+            const secName = str16(dv, o), segName = str16(dv, o + 16);
+            const secOff = dv.getUint32(o + (seg64 ? 48 : 40), true);
+            out.sections = out.sections || [];
+            out.sections.push({ name: secName, seg: segName, offset: secOff });
+            if (secName !== '__text' || out.firstSectionOffset === null) {
+              if (out.firstSectionOffset === null || secOff < out.firstSectionOffset) out.firstSectionOffset = secOff;
+            }
+          }
+        }
+      } else if (DYLIB_CMDS.includes(cmd)) {
+        const nameOff = dv.getUint32(p + 8, true);
+        let s = '';
+        for (let k = p + nameOff; k < p + cmdsize && dv.getUint8(k) !== 0; k++) s += String.fromCharCode(dv.getUint8(k));
+        const rec = { cmd, path: s, cmdOffset: p, cmdsize, nameOffset: nameOff, currentVersion: ver(dv.getUint32(p + 16, true)) };
+        if (cmd === LC.ID_DYLIB) out.idDylib = rec;
+        else out.dylibs.push(rec);
+      } else if (cmd === LC.RPATH) {
+        const nameOff = dv.getUint32(p + 8, true);
+        let s = '';
+        for (let k = p + nameOff; k < p + cmdsize && dv.getUint8(k) !== 0; k++) s += String.fromCharCode(dv.getUint8(k));
+        out.rpaths.push(s);
+      } else if (cmd === LC.CODE_SIGNATURE) {
+        out.codeSig = { dataoff: dv.getUint32(p + 8, true), datasize: dv.getUint32(p + 12, true), cmdOffset: p };
+      } else if (cmd === LC.ENCRYPTION_INFO || cmd === LC.ENCRYPTION_INFO_64) {
+        out.cryptid = dv.getUint32(p + 16, true);
+        out.encrypted = out.cryptid !== 0;
+      } else if (cmd === LC.BUILD_VERSION) {
+        out.platform = PLATFORM[dv.getUint32(p + 8, true)] || ('platform ' + dv.getUint32(p + 8, true));
+        out.minOS = ver(dv.getUint32(p + 12, true));
+        out.sdk = ver(dv.getUint32(p + 16, true));
+      } else if (cmd === LC.VERSION_MIN_IPHONEOS) {
+        out.platform = out.platform || 'iOS';
+        out.minOS = out.minOS || ver(dv.getUint32(p + 8, true));
+        out.sdk = out.sdk || ver(dv.getUint32(p + 12, true));
+      } else if (cmd === LC.UUID) {
+        let s = '';
+        for (let k = 0; k < 16; k++) s += dv.getUint8(p + 8 + k).toString(16).padStart(2, '0');
+        out.uuid = s;
+      }
+      p += cmdsize;
+    }
+    if (out.codeSig) out.integrity = readCodeSignature(buf, base + out.codeSig.dataoff, out.codeSig.datasize);
+    return out;
+  }
+  function str16(dv, off) {
+    let s = '';
+    for (let i = 0; i < 16 && dv.getUint8(off + i) !== 0; i++) s += String.fromCharCode(dv.getUint8(off + i));
+    return s;
+  }
+
+  /* 解析 embedded code signature SuperBlob（大端） */
+  function readCodeSignature(buf, off, size) {
+    const res = { present: false, adhoc: false, entitlements: null, identifiable: false, cdFlags: null, hasRequirements: false, error: null };
+    try {
+      if (off + 12 > buf.length) { res.error = '签名区超出文件'; return res; }
+      const dv = new DataView(buf.buffer, buf.byteOffset + off, Math.min(size, buf.length - off));
+      const magic = dv.getUint32(0, false);
+      if (magic !== 0xfade0cc0) { res.error = 'SuperBlob magic 异常 ' + hex(magic, 8); return res; }
+      res.present = true;
+      const count = dv.getUint32(8, false);
+      for (let i = 0; i < count; i++) {
+        const type = dv.getUint32(12 + i * 8, false);
+        const boff = dv.getUint32(16 + i * 8, false);
+        if (type === 0) { // CodeDirectory
+          if (dv.getUint32(boff, false) !== 0xfade0c02) continue;
+          const flags = dv.getUint32(boff + 12, false);
+          res.cdFlags = flags;
+          res.adhoc = (flags & 0x2) !== 0;
+          res.identifiable = true;
+        } else if (type === 2) {
+          res.hasRequirements = true;
+        } else if (type === 5) {
+          const len = dv.getUint32(boff + 4, false);
+          const bytes = new Uint8Array(buf.buffer, buf.byteOffset + off + boff + 8, Math.max(0, Math.min(len - 8, buf.length - off - boff - 8)));
+          res.entitlements = dec(bytes);
+        }
+      }
+    } catch (e) { res.error = String(e && e.message || e); }
+    return res;
+  }
+
+  function parseMachO(buf) {
+    if (!isMachO(buf)) throw new Error('不是 Mach-O 文件（魔数不匹配）');
+    if (isFat(buf)) {
+      const dv = new DataView(buf.buffer, buf.byteOffset);
+      const magic = dv.getUint32(0, false);
+      const is64Fat = magic === MACH.FAT_MAGIC_64;
+      const n = dv.getUint32(4, false);
+      const slices = [];
+      for (let i = 0; i < n; i++) {
+        const base = 8 + i * (is64Fat ? 32 : 20);
+        const cputype = dv.getUint32(base, false);
+        const cpusub = dv.getUint32(base + 4, false);
+        let off, sz;
+        if (is64Fat) {
+          off = Number(dv.getBigUint64(base + 8, false));
+          sz = Number(dv.getBigUint64(base + 16, false));
+        } else {
+          off = dv.getUint32(base + 8, false);
+          sz = dv.getUint32(base + 12, false);
+        }
+        const s = parseThin(buf.subarray(off, off + sz), 0, sz, off);
+        s.fatArch = { cputype, cpusubtype: cpusub };
+        s.arch = archName(cputype >>> 0, cpusub);
+        slices.push(s);
+      }
+      return { fat: true, fat64: is64Fat, slices, size: buf.length };
+    }
+    const t = parseThin(buf, 0, buf.length, 0);
+    return { fat: false, slices: [t], size: buf.length };
+  }
+
+  function thinSlice(buf, slice) {
+    return buf.subarray(slice.offset, slice.offset + slice.size);
+  }
+
+  /* 返回 headerpad 余量（header 之后到第一个 __TEXT section 之间） */
+  function headroom(slice) {
+    const used = slice.headerSize + slice.sizeofcmds;
+    const limit = slice.firstSectionOffset;
+    if (!limit || limit <= used) return 0;
+    return limit - used;
+  }
+
+  function patchDylibName(buf, slice, newPath, which) {
+    const rec = which === 'id' ? slice.idDylib : slice.dylibs.find(d => d.path === which || which === '*');
+    if (!rec) throw new Error('找不到可改写的加载命令');
+    if (which !== 'id' && which !== '*' && !rec) throw new Error('找不到指定依赖');
+    const out = new Uint8Array(buf);
+    const dv = new DataView(out.buffer);
+    const start = slice.offset + rec.cmdOffset + rec.nameOffset;
+    const cap = rec.cmdsize - rec.nameOffset; // 含结尾 NUL
+    const nb = enc(newPath);
+    if (nb.length + 1 > cap) {
+      throw new Error('新路径过长：可用 ' + (cap - 1) + ' 字节，需要 ' + nb.length + ' 字节');
+    }
+    for (let i = 0; i < cap; i++) out[start + i] = 0;
+    out.set(nb, start);
+    return out;
+  }
+
+  /* 在 headerpad 中插入 LC_LOAD_DYLIB（或 weak） */
+  function injectLoadDylib(buf, slice, path, weak) {
+    const out = new Uint8Array(buf);
+    const dv = new DataView(out.buffer);
+    const room = headroom(slice);
+    const pathB = enc(path);
+    const cmdSize = al(24 + pathB.length + 1, 8);
+    if (room < cmdSize) {
+      throw new Error('该二进制没有足够 headerpad：可用 ' + room + ' 字节，需要 ' + cmdSize + ' 字节');
+    }
+    const pos = slice.offset + slice.headerSize + slice.sizeofcmds;
+    const cmd = weak ? LC.LOAD_WEAK_DYLIB : LC.LOAD_DYLIB;
+    const view = new DataView(out.buffer, pos, cmdSize);
+    view.setUint32(0, cmd, true);
+    view.setUint32(4, cmdSize, true);
+    view.setUint32(8, 24, true);
+    view.setUint32(12, 2, true);
+    view.setUint32(16, 0x10000, true);
+    view.setUint32(20, 0x10000, true);
+    out.set(pathB, pos + 24);
+    const hdv = new DataView(out.buffer, slice.offset);
+    hdv.setUint32(16, slice.ncmds + 1, true);
+    hdv.setUint32(20, slice.sizeofcmds + cmdSize, true);
+    return out;
+  }
+
+  /* 构造一个可解析/可改写的 arm64 dylib（仅用于自检与结构演示） */
+  function buildTestDylib(opts) {
+    const o = opts || {};
+    const sub = o.sub === undefined ? 0 : o.sub;
+    const idName = o.id || '/usr/lib/libiosbuilder.dylib';
+    const pad = o.pad === undefined ? 0x100 : o.pad;
+    const text = o.text || new Uint8Array(64).fill(0xc0);
+    const idB = enc(idName);
+    const idCmdSize = al(24 + idB.length + 1, 8);
+    const segCmdSize = 72 + 80; // LC_SEGMENT_64 + 1 section
+    const sizeofcmds = segCmdSize + idCmdSize;
+    const headerSize = 32;
+    const textOff = headerSize + sizeofcmds + pad;
+    const fileSize = textOff + text.length;
+    const buf = new Uint8Array(fileSize);
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(0, MACH.MH_MAGIC_64, true);
+    dv.setUint32(4, 0x0100000c, true);
+    dv.setUint32(8, sub, true);
+    dv.setUint32(12, MACH.MH_DYLIB, true);
+    dv.setUint32(16, 2, true);
+    dv.setUint32(20, sizeofcmds, true);
+    dv.setUint32(24, 0, true);
+    dv.setUint32(28, 0, true);
+    // LC_SEGMENT_64 __TEXT
+    let p = headerSize;
+    dv.setUint32(p, LC.SEGMENT_64, true);
+    dv.setUint32(p + 4, segCmdSize, true);
+    putStr(buf, p + 8, '__TEXT', 16);
+    dv.setBigUint64(p + 24, 0n, true);            // vmaddr
+    dv.setBigUint64(p + 32, BigInt(al(fileSize, 0x1000)), true);
+    dv.setBigUint64(p + 40, 0n, true);            // fileoff
+    dv.setBigUint64(p + 48, BigInt(fileSize), true);
+    dv.setUint32(p + 56, 7, true); dv.setUint32(p + 60, 5, true);
+    dv.setUint32(p + 64, 1, true);                 // nsects
+    dv.setUint32(p + 68, 0, true);
+    const s = p + 72;
+    putStr(buf, s, '__text', 16);
+    putStr(buf, s + 16, '__TEXT', 16);
+    dv.setBigUint64(s + 32, 0n, true);
+    dv.setBigUint64(s + 40, BigInt(text.length), true);
+    dv.setUint32(s + 48, textOff, true);
+    dv.setUint32(s + 52, 0, true);
+    // LC_ID_DYLIB
+    p += segCmdSize;
+    dv.setUint32(p, LC.ID_DYLIB, true);
+    dv.setUint32(p + 4, idCmdSize, true);
+    dv.setUint32(p + 8, 24, true);
+    dv.setUint32(p + 12, 2, true);
+    dv.setUint32(p + 16, 0x10000, true);
+    dv.setUint32(p + 20, 0x10000, true);
+    buf.set(idB, p + 24);
+    buf.set(text, textOff);
+    return buf;
+  }
+
+  /* ---------------------------------------------------------------- plist */
+  function plistParseX(str, i) {
+    let p = 0;
+    function skip() {
+      for (;;) {
+        while (p < str.length && /\s/.test(str[p])) p++;
+        if (str.startsWith('<!--', p)) { const e = str.indexOf('-->', p); p = e < 0 ? str.length : e + 3; continue; }
+        if (str.startsWith('<?', p)) { const e = str.indexOf('?>', p); p = e < 0 ? str.length : e + 2; continue; }
+        if (str.startsWith('<!DOCTYPE', p) || str.startsWith('<!doctype', p)) { const e = str.indexOf('>', p); p = e < 0 ? str.length : e + 1; continue; }
+        return;
+      }
+    }
+    function tag() {
+      skip();
+      if (str[p] !== '<') throw new Error('plist: 期望标签 @' + p);
+      const e = str.indexOf('>', p);
+      if (e < 0) throw new Error('plist: 标签未闭合');
+      const raw = str.slice(p + 1, e);
+      p = e + 1;
+      const selfClose = raw.endsWith('/');
+      const body = selfClose ? raw.slice(0, -1) : raw;
+      const name = body.trim().split(/\s+/)[0];
+      return { name, selfClose };
+    }
+    function textUntil(closeTag) {
+      const e = str.indexOf('</' + closeTag + '>', p);
+      if (e < 0) throw new Error('plist: 缺少 </' + closeTag + '>');
+      let raw = str.slice(p, e);
+      p = e + closeTag.length + 3;
+      return decodeEntities(raw);
+    }
+    function decodeEntities(s) {
+      return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+        .replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, d) => String.fromCharCode(+d)).replace(/&amp;/g, '&');
+    }
+    function value() {
+      const t = tag();
+      switch (t.name) {
+        case 'dict': {
+          const o = {};
+          for (;;) {
+            skip();
+            if (str.startsWith('</dict>', p)) { p += 7; return o; }
+            const kt = tag();
+            if (kt.name !== 'key') throw new Error('plist: dict 内期望 <key>');
+            const kRaw = kt.selfClose ? '' : textUntil('key');
+            skip();
+            if (str.startsWith('</dict>', p)) { o[kRaw] = ''; p += 7; return o; }
+            o[kRaw] = value();
+          }
+        }
+        case 'array': {
+          const a = [];
+          for (;;) {
+            skip();
+            if (str.startsWith('</array>', p)) { p += 8; return a; }
+            a.push(value());
+          }
+        }
+        case 'string': return t.selfClose ? '' : textUntil('string');
+        case 'integer': return parseInt((t.selfClose ? '' : textUntil('integer')).trim(), 10);
+        case 'real': return parseFloat((t.selfClose ? '' : textUntil('real')).trim());
+        case 'true': if (!t.selfClose) textUntil('true'); return true;
+        case 'false': if (!t.selfClose) textUntil('false'); return false;
+        case 'data': return (t.selfClose ? '' : textUntil('data')).replace(/\s+/g, '');
+        case 'date': return t.selfClose ? '' : textUntil('date');
+        case 'plist': return value();
+        default: throw new Error('plist: 未知标签 <' + t.name + '>');
+      }
+    }
+    return value();
+  }
+
+  function plistParseBinary(buf) {
+    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    const t = buf.length - 32;
+    const offSize = dv.getUint8(t + 6), refSize = dv.getUint8(t + 7);
+    const numObjects = Number(dv.getBigUint64(t + 8, false));
+    const topObject = Number(dv.getBigUint64(t + 16, false));
+    const offTable = Number(dv.getBigUint64(t + 24, false));
+    function readUInt(p, size) {
+      let v = 0;
+      for (let i = 0; i < size; i++) v = v * 256 + dv.getUint8(p + i);
+      return v;
+    }
+    const objOffsets = [];
+    for (let i = 0; i < numObjects; i++) objOffsets.push(readUInt(offTable + i * offSize, offSize));
+    function count(marker, p) {
+      const lo = marker & 0x0f;
+      if (lo !== 0x0f) return { n: lo, next: p + 1 };
+      const intMarker = dv.getUint8(p + 1);
+      const nBytes = 1 << (intMarker & 0x0f);
+      const n = readUInt(p + 2, nBytes);
+      return { n, next: p + 2 + nBytes };
+    }
+    function parse(index, depth) {
+      if (depth > 64) throw new Error('plist: 嵌套过深');
+      const p = objOffsets[index];
+      if (p === undefined) throw new Error('plist: 对象引用越界 ' + index);
+      const marker = dv.getUint8(p);
+      const hi = marker >> 4, lo = marker & 0x0f;
+      if (hi === 0x0) {
+        if (marker === 0x00) return null;
+        if (marker === 0x08) return false;
+        if (marker === 0x09) return true;
+        return null;
+      }
+      if (hi === 0x1) {
+        const size = 1 << lo;
+        let v = 0n;
+        for (let i = 0; i < size; i++) v = (v << 8n) | BigInt(dv.getUint8(p + 1 + i));
+        if (size === 8 && v > 0x7fffffffffffffffn) v -= 1n << 64n;
+        const num = Number(v);
+        return Number.isSafeInteger(num) ? num : num;
+      }
+      if (hi === 0x2) {
+        if (lo === 2) return dv.getFloat32(p + 1, false);
+        if (lo === 3) return dv.getFloat64(p + 1, false);
+        return null;
+      }
+      if (hi === 0x3) { // date
+        const d = dv.getFloat64(p + 1, false);
+        return new Date((d + 978307200) * 1000);
+      }
+      if (hi === 0x4) {
+        const { n, next } = count(marker, p);
+        return { __data: true, bytes: buf.subarray(next, next + n) };
+      }
+      if (hi === 0x5) {
+        const { n, next } = count(marker, p);
+        let s = '';
+        for (let i = 0; i < n; i++) s += String.fromCharCode(dv.getUint8(next + i));
+        return s;
+      }
+      if (hi === 0x6) {
+        const { n, next } = count(marker, p);
+        return td16.decode(buf.subarray(next, next + n * 2));
+      }
+      if (hi === 0x7) {
+        const { n, next } = count(marker, p);
+        return dec(buf.subarray(next, next + n));
+      }
+      if (hi === 0xa || hi === 0xc) {
+        const { n, next } = count(marker, p);
+        const arr = [];
+        for (let i = 0; i < n; i++) arr.push(parse(readUInt(next + i * refSize, refSize), depth + 1));
+        return arr;
+      }
+      if (hi === 0xd) {
+        const { n, next } = count(marker, p);
+        const o = {};
+        for (let i = 0; i < n; i++) {
+          const k = parse(readUInt(next + i * refSize, refSize), depth + 1);
+          const v = parse(readUInt(next + (n + i) * refSize, refSize), depth + 1);
+          o[typeof k === 'string' ? k : String(k)] = v;
+        }
+        return o;
+      }
+      return null;
+    }
+    return parse(topObject, 0);
+  }
+
+  function plistParse(buf) {
+    if (buf.length >= 8 && dec(buf.subarray(0, 8)) === 'bplist00') return plistParseBinary(buf);
+    return plistParseX(dec(buf));
+  }
+  function isBinaryPlist(buf) {
+    return buf.length >= 8 && dec(buf.subarray(0, 8)) === 'bplist00';
+  }
+
+  const ENT_RE = /<key>([^<]+)<\/key>\s*<((?:true|false)\s*\/|string>[^<]*<\/string>|array>[\s\S]*?<\/array>|integer>[^<]*<\/integer>)/g;
+  function plistToXml(obj, indent) {
+    const pad = indent || '';
+    if (obj === null) return pad + '<string></string>';
+    if (typeof obj === 'boolean') return pad + (obj ? '<true/>' : '<false/>');
+    if (typeof obj === 'number') return pad + '<integer>' + obj + '</integer>';
+    if (typeof obj === 'string') return pad + '<string>' + obj.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</string>';
+    if (Array.isArray(obj)) {
+      return pad + '<array>\n' + obj.map(v => plistToXml(v, pad + '\t')).join('\n') + '\n' + pad + '</array>';
+    }
+    if (obj && obj.__data) return pad + '<data></data>';
+    if (obj instanceof Date) return pad + '<date>' + obj.toISOString().replace(/\.\d+Z$/, 'Z') + '</date>';
+    const keys = Object.keys(obj);
+    return pad + '<dict>\n' + keys.map(k =>
+      pad + '\t<key>' + k.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</key>\n' + plistToXml(obj[k], pad + '\t')
+    ).join('\n') + '\n' + pad + '</dict>';
+  }
+  function plistToXmlDoc(obj) {
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n' + plistToXml(obj, '') + '\n</plist>\n';
+  }
+
+  /* ---------------------------------------------------------------- deb */
+  const DEB_ARCHS = ['iphoneos-arm', 'iphoneos-arm64', 'all'];
+
+  function defaultMode(path, isDir) {
+    if (isDir) return 0o755;
+    if (/\.(dylib|so)$/.test(path)) return 0o755;
+    if (/(^|\/)(postinst|preinst|postrm|prerm)$/.test(path)) return 0o755;
+    if (/^Library\/MobileSubstrate\/DynamicLibraries\//.test(path)) return 0o644;
+    return 0o644;
+  }
+
+  function normalizePayload(files, rootless) {
+    const pref = rootless ? 'var/jb/' : '';
+    const seen = new Map();
+    for (const f of files) {
+      let p = String(f.path || '').replace(/^\/+/, '').replace(/^\.\//, '');
+      if (!p) throw new Error('存在空路径的载荷文件');
+      if (rootless) p = p.replace(/^var\/jb\//, '');
+      const full = pref + p;
+      seen.set(full, { path: full, data: f.data, mode: f.mode || defaultMode(full, false) });
+      // 补齐父目录
+      const parts = full.split('/');
+      for (let i = 1; i < parts.length; i++) {
+        const d = parts.slice(0, i).join('/') + '/';
+        if (!seen.has(d)) seen.set(d, { path: d, type: '5', mode: 0o755 });
+      }
+    }
+    const list = Array.from(seen.values());
+    list.sort((a, b) => (a.path === b.path ? 0 : a.path < b.path ? -1 : 1));
+    // 目录条目使用类型 5
+    return list.map(e => e.type === '5' ? { path: e.path, type: '5', mode: 0o755 } : e);
+  }
+
+  function controlText(fields) {
+    const order = ['Package', 'Name', 'Version', 'Architecture', 'Description', 'Maintainer', 'Author', 'Section', 'Priority', 'Depends', 'Pre-Depends', 'Conflicts', 'Replaces', 'Provides', 'Homepage', 'Icon', 'Installed-Size'];
+    const lines = [];
+    const used = new Set();
+    const push = (k, v) => {
+      if (v === undefined || v === null || v === '') return;
+      used.add(k);
+      const val = String(v);
+      if (/\n/.test(val)) {
+        const parts = val.split('\n');
+        lines.push(k + ': ' + parts[0]);
+        for (let i = 1; i < parts.length; i++) lines.push(' ' + (parts[i] === '' ? '.' : parts[i]));
+      } else lines.push(k + ': ' + val);
+    };
+    for (const k of order) push(k, fields[k]);
+    for (const k of Object.keys(fields)) if (!used.has(k)) push(k, fields[k]);
+    return lines.join('\n') + '\n';
+  }
+
+  async function buildDeb(o) {
+    const files = o.files || [];
+    const payload = normalizePayload(files, !!o.rootless);
+    const totalSize = payload.reduce((n, e) => n + (e.data ? e.data.length : 0), 0);
+    const control = { ...(o.fields || {}) };
+    if (!control.InstalledSize) control.InstalledSize = Math.max(1, Math.round(totalSize / 1024));
+    const controlTxt = controlText(control);
+    const ctEntries = [
+      { path: './', type: '5', mode: 0o755 },
+      { path: './control', data: enc(controlTxt), mode: 0o644 }
+    ];
+    const scripts = o.scripts || {};
+    for (const name of ['preinst', 'postinst', 'prerm', 'postrm']) {
+      if (scripts[name] && scripts[name].trim()) ctEntries.push({ path: './' + name, data: enc(scripts[name]), mode: 0o755 });
+    }
+    const dataEntries = [{ path: './', type: '5', mode: 0o755 }].concat(payload);
+    const controlTar = tarCreate(ctEntries);
+    const dataTar = tarCreate(dataEntries);
+    const [controlGz, dataGz] = await Promise.all([gzip(controlTar), gzip(dataTar)]);
+    const deb = arCreate([
+      { name: 'debian-binary', data: enc('2.0\n'), mode: 0o100644 },
+      { name: 'control.tar.gz', data: controlGz, mode: 0o100644 },
+      { name: 'data.tar.gz', data: dataGz, mode: 0o100644 }
+    ]);
+    return { data: deb, control: controlTxt, payloadCount: payload.filter(e => !e.path.endsWith('/')).length, controlTarSize: controlTar.length, dataTarSize: dataTar.length, installedSize: control.InstalledSize };
+  }
+
+  /* ---------------------------------------------------------------- 校验/分析 */
+  function debInfo(buf) {
+    const members = arList(buf);
+    const out = { members: members.map(m => ({ name: m.name, size: m.size, mode: m.mode })), valid: true };
+    const db = members.find(m => m.name === 'debian-binary');
+    if (!db) throw new Error('deb: 缺少 debian-binary');
+    out.version = dec(db.data).trim();
+    const ct = members.find(m => m.name === 'control.tar.gz');
+    out.hasControl = !!ct;
+    return out;
+  }
+
+  function analyzeIpaStructure(zipEntries) {
+    const names = zipEntries.map(e => e.name);
+    const problems = [];
+    const infos = [];
+    const apps = names.filter(n => /^Payload\/[^/]+\.app\/(Info\.plist)?$/.test(n) || /^Payload\/[^/]+\.app\/$/.test(n));
+    const appDirs = Array.from(new Set(names.map(n => {
+      const m = n.match(/^Payload\/([^/]+\.app)\//);
+      return m ? m[1] : null;
+    }).filter(Boolean)));
+    if (!names.some(n => n.startsWith('Payload/'))) problems.push('缺少 Payload/ 目录，TrollStore 会拒绝安装');
+    if (appDirs.length === 0) problems.push('Payload 内没有 .app');
+    if (appDirs.length > 1) problems.push('Payload 内有多个 .app（' + appDirs.join(', ') + '）');
+    if (names.some(n => n.startsWith('__MACOSX'))) problems.push('包含 __MACOSX（macOS 压缩残留），建议剔除');
+    if (names.some(n => /(^|\/)\._/.test(n))) problems.push('包含 AppleDouble(._) 文件，建议剔除');
+    if (names.some(n => n.startsWith('Payload/') && n.split('/').pop() === 'Info.plist') === false && appDirs.length) {
+      // Info.plist 可能只在目录列表里
+    }
+    for (const app of appDirs) {
+      const inApp = zipEntries.filter(e => e.name.startsWith('Payload/' + app + '/'));
+      infos.push({
+        app, files: inApp.length,
+        hasInfoPlist: inApp.some(e => e.name === 'Payload/' + app + '/Info.plist'),
+        hasCodeSignature: inApp.some(e => e.name.startsWith('Payload/' + app + '/_CodeSignature/'))
+      });
+      const nested = inApp.filter(e => /^Payload\/[^/]+\.app\/(PlugIns|Watch|AppClips)\//.test(e.name));
+      if (nested.length) problems.push(app + ' 内含扩展/插件 ' + nested.length + ' 个文件（部分安装器会因此失败）');
+    }
+    return { appDirs, apps: infos, problems, names };
+  }
+
+  function findAppRoot(entries) {
+    const appDirs = Array.from(new Set(entries.map(e => {
+      const m = e.name.match(/^(Payload\/[^/]+\.app)\//);
+      return m ? m[1] : null;
+    }).filter(Boolean)));
+    if (appDirs.length !== 1) throw new Error('需要恰好一个 .app，实际 ' + appDirs.length + ' 个');
+    return appDirs[0];
+  }
+
+  async function readAppInfo(entries, appRoot) {
+    const infoEntry = entries.find(e => e.name === appRoot + '/Info.plist');
+    if (!infoEntry) throw new Error('缺少 ' + appRoot + '/Info.plist');
+    const buf = await infoEntry.bytes();
+    const obj = plistParse(buf);
+    return { plist: obj, binary: isBinaryPlist(buf), raw: buf, name: appRoot };
+  }
+
+  /* 依据 iPhoneOSProductBuildVersion 等推断是否为 App Store 加密二进制 */
+
+  return {
+    // utils
+    enc, dec, cat, al, hex, crc32, gzip, gunzip, deflateSupported, deflateRaw, inflateRaw,
+    // archives
+    tarCreate, tarList, tarChecksum, arCreate, arList, zipCreate, zipRead,
+    // macho
+    isMachO, isFat, parseMachO, thinSlice, headroom, patchDylibName, injectLoadDylib, buildTestDylib,
+    readCodeSignature, archName, filetypeName, ver, LC, MACH,
+    // plist
+    plistParse, plistParseX, plistParseBinary, isBinaryPlist, plistToXml, plistToXmlDoc,
+    // deb
+    buildDeb, debInfo, controlText, normalizePayload, defaultMode, DEB_ARCHS,
+    // ipa helpers
+    analyzeIpaStructure, findAppRoot, readAppInfo
+  };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = Core;
+/* ==== UI ==== */
+/* iOS Package Builder — UI 逻辑 */
+'use strict';
+
+(function () {
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const logBox = () => $('#log');
+  const state = {
+    debFiles: [],
+    dylib: null,
+    ipaFolder: null,
+    ipaEntries: null,
+    ipaName: '',
+    outName: ''
+  };
+  let seq = 0;
+
+  function ts() {
+    const d = new Date();
+    return d.toTimeString().slice(0, 8);
+  }
+  function log(msg, kind) {
+    const el = document.createElement('div');
+    el.className = 'line ' + (kind || '');
+    el.textContent = '[' + ts() + '] ' + msg;
+    logBox().appendChild(el);
+    logBox().scrollTop = logBox().scrollHeight;
+  }
+  function fail(msg) { log('✗ ' + msg, 'err'); }
+  function ok(msg) { log('✓ ' + msg, 'ok'); }
+  function warn(msg) { log('! ' + msg, 'warn'); }
+  function info(msg) { log('· ' + msg); }
+
+  function fmtSize(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1024 * 1024 * 1024) return (n / 1048576).toFixed(2) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+  async function readFile(f) {
+    return new Uint8Array(await f.arrayBuffer());
+  }
+  function download(name, bytes, mime) {
+    const blob = bytes instanceof Blob ? bytes : new Blob([bytes], { type: mime || 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    state.outName = name;
+    const row = document.createElement('div');
+    row.className = 'dl';
+    row.innerHTML = '<span>📦 ' + name + ' · ' + fmtSize(bytes.length || 0) + '</span>';
+    const b = document.createElement('a');
+    b.textContent = '再次下载';
+    b.href = url;
+    b.download = name;
+    row.appendChild(b);
+    $('#downloads').prepend(row);
+    ok('已生成 ' + name + '（' + fmtSize(bytes.length || 0) + '）');
+  }
+
+  /* ------------------------------------------------------------- 标签页 */
+  function tab(name) {
+    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('.tab');
+    if (t) tab(t.dataset.tab);
+  });
+
+  /* ------------------------------------------------------------- 拖放辅助 */
+  function wireDrop(zone, handler) {
+    ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, (e) => {
+      e.preventDefault(); zone.classList.add('over');
+    }));
+    ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, (e) => {
+      e.preventDefault(); zone.classList.remove('over');
+    }));
+    zone.addEventListener('drop', async (e) => {
+      const items = e.dataTransfer.files;
+      if (items && items.length) await handler(Array.from(items));
+    });
+  }
+
+  /* ============================================================= DEB */
+  const DEB = {
+    init() {
+      $('#deb-pick').addEventListener('click', () => $('#deb-input').click());
+      $('#deb-input').addEventListener('change', async (e) => {
+        await DEB.addFiles(Array.from(e.target.files));
+        e.target.value = '';
+      });
+      wireDrop($('#deb-drop'), (files) => DEB.addFiles(files));
+      $('#deb-clear').addEventListener('click', () => { state.debFiles = []; DEB.render(); });
+      $('#deb-rootless').addEventListener('change', () => DEB.render());
+      $('#deb-build').addEventListener('click', DEB.build);
+      $('#deb-add-dylib').addEventListener('click', () => {
+        if (!state.dylib) return fail('DYLIB 页还没有载入 dylib');
+        const path = $('#deb-dylib-path').value || ('Library/MobileSubstrate/DynamicLibraries/' + (state.dylib.name || 'lib.dylib'));
+        state.debFiles = state.debFiles.filter(f => f.path !== path);
+        state.debFiles.push({ path, data: state.dylib.buf, mode: 0o644, locked: false });
+        const plistPath = path.replace(/\.dylib$/, '.plist');
+        const bundleIds = ($('#deb-filter-ids').value || 'com.apple.springboard').split(/[\s,]+/).filter(Boolean);
+        state.debFiles = state.debFiles.filter(f => f.path !== plistPath);
+        state.debFiles.push({ path: plistPath, data: Core.enc(DEB.filterPlist(bundleIds)), mode: 0o644 });
+        DEB.render();
+        ok('已把 dylib + 过滤器 plist 加入载荷（' + path + '）');
+        tab('deb');
+      });
+    },
+    filterPlist(ids) {
+      return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n' +
+        '<plist version="1.0">\n<dict>\n\t<key>Filter</key>\n\t<dict>\n\t\t<key>Bundles</key>\n\t\t<array>\n' +
+        ids.map(i => '\t\t\t<string>' + i + '</string>').join('\n') + '\n\t\t</array>\n\t</dict>\n</dict>\n</plist>\n';
+    },
+    guessPath(name, data) {
+      if (/\.dylib$/.test(name)) return 'Library/MobileSubstrate/DynamicLibraries/' + name;
+      if (/\.plist$/.test(name)) return 'Library/MobileSubstrate/DynamicLibraries/' + name;
+      if (/\.bundle$/.test(name) || /\.framework$/.test(name)) return 'Library/Application Support/' + name;
+      return 'Library/' + name;
+    },
+    async addFiles(files) {
+      for (const f of files) {
+        const data = await readFile(f);
+        const name = f.name;
+        let path = this.guessPath(name, data);
+        state.debFiles.push({ path, data, mode: Core.defaultMode(path, false), fileName: name });
+      }
+      DEB.render();
+      ok('载入 ' + files.length + ' 个载荷文件');
+    },
+    render() {
+      const tb = $('#deb-filelist');
+      tb.innerHTML = '';
+      if (!state.debFiles.length) {
+        tb.innerHTML = '<tr><td colspan="4" class="empty">暂无载荷文件（可只做空包，或先到 DYLIB 页载入 dylib）</td></tr>';
+        $('#deb-size').textContent = '0 B';
+        return;
+      }
+      state.debFiles.forEach((f, i) => {
+        const tr = document.createElement('tr');
+        const tdPath = document.createElement('td');
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = f.path;
+        inp.className = 'pathin';
+        inp.addEventListener('input', () => { state.debFiles[i].path = inp.value.trim(); });
+        tdPath.appendChild(inp);
+        const tdSize = document.createElement('td');
+        tdSize.textContent = fmtSize(f.data.length);
+        const tdMode = document.createElement('td');
+        tdMode.className = 'mono';
+        tdMode.textContent = (f.mode || 0o644).toString(8);
+        const tdDel = document.createElement('td');
+        const b = document.createElement('button');
+        b.className = 'btn mini';
+        b.textContent = '移除';
+        b.addEventListener('click', () => { state.debFiles.splice(i, 1); DEB.render(); });
+        tdDel.appendChild(b);
+        tr.append(tdPath, tdSize, tdMode, tdDel);
+        tb.appendChild(tr);
+      });
+      $('#deb-size').textContent = fmtSize(state.debFiles.reduce((n, f) => n + f.data.length, 0));
+    },
+    async build() {
+      try {
+        const fields = {
+          Package: $('#deb-id').value.trim(),
+          Name: $('#deb-name').value.trim(),
+          Version: $('#deb-version').value.trim(),
+          Architecture: $('#deb-arch').value,
+          Maintainer: $('#deb-maint').value.trim(),
+          Section: $('#deb-section').value.trim(),
+          Depends: $('#deb-depends').value.trim(),
+          Homepage: $('#deb-home').value.trim(),
+          Description: $('#deb-desc').value.trim(),
+          Priority: 'optional'
+        };
+        if (!fields.Package) throw new Error('Package 包名必填');
+        const scripts = {};
+        ['preinst', 'postinst', 'prerm', 'postrm'].forEach(k => {
+          const v = $('#deb-' + k).value;
+          if (v.trim()) scripts[k] = v;
+        });
+        const res = await Core.buildDeb({
+          fields, scripts,
+          files: state.debFiles.map(f => ({ path: f.path, data: f.data, mode: f.mode })),
+          rootless: $('#deb-rootless').checked
+        });
+        const chk = Core.debInfo(res.data);
+        info('deb 结构：' + chk.members.map(m => m.name + '(' + fmtSize(m.size) + ')').join(', '));
+        download(fields.Package + '_' + fields.Version + '_' + fields.Architecture + '.deb', res.data);
+        $('#deb-preview').textContent = res.control;
+        ok('control 已生成，Installed-Size=' + res.installedSize + 'KB，载荷 ' + res.payloadCount + ' 个文件');
+        if (!$('#deb-id').value.includes('.')) warn('包名通常使用反向域名，如 com.example.tweak');
+      } catch (e) { fail('deb 生成失败：' + e.message); }
+    }
+  };
+
+  /* ============================================================= DYLIB */
+  const DY = {
+    init() {
+      $('#dy-pick').addEventListener('click', () => $('#dy-input').click());
+      $('#dy-input').addEventListener('change', async (e) => {
+        if (e.target.files[0]) await DY.load(e.target.files[0]);
+        e.target.value = '';
+      });
+      wireDrop($('#dy-drop'), async (files) => { if (files[0]) await DY.load(files[0]); });
+      $('#dy-rename').addEventListener('click', () => DY.patch('rename'));
+      $('#dy-inject').addEventListener('click', () => DY.patch('inject'));
+      $('#dy-export').addEventListener('click', () => DY.exportSlice());
+      $('#dy-plist').addEventListener('click', () => {
+        const ids = ($('#dy-bundles').value || 'com.apple.springboard').split(/[\s,]+/).filter(Boolean);
+        const base = (state.dylib && state.dylib.name || 'lib.dylib').replace(/\.dylib$/, '');
+        download(base + '.plist', Core.enc(DEB.filterPlist(ids)));
+      });
+    },
+    async load(file) {
+      try {
+        const buf = await readFile(file);
+        if (!Core.isMachO(buf)) throw new Error('不是 Mach-O（不是 dylib/可执行文件/arm 二进制）');
+        state.dylib = { buf, parsed: Core.parseMachO(buf), name: file.name };
+        ok('已载入 ' + file.name + '（' + fmtSize(buf.length) + '）');
+        DY.render();
+        const p = state.dylib.parsed;
+        p.slices.forEach(s => info('slice ' + s.arch + ' · ' + s.filetypeName + ' · ' + fmtSize(s.size) + (s.idDylib ? ' · id=' + s.idDylib.path : '')));
+      } catch (e) { fail('解析失败：' + e.message); }
+    },
+    render() {
+      const box = $('#dy-report');
+      if (!state.dylib) { box.innerHTML = '<div class="empty">尚未载入二进制</div>'; return; }
+      const { parsed, buf } = state.dylib;
+      const rows = parsed.slices.map((s, i) => {
+        const room = Core.headroom(s);
+        const sig = s.integrity || {};
+        const cells = [
+          ['架构', s.arch + (parsed.fat ? ' (fat slice #' + i + ')' : '')],
+          ['类型', s.filetypeName],
+          ['平台/最低系统', (s.platform || '未知') + ' / ' + (s.minOS || '-')],
+          ['install name', s.idDylib ? s.idDylib.path : '—（可执行文件没有 LC_ID_DYLIB）'],
+          ['依赖', s.dylibs.length ? s.dylibs.map(d => d.path).join('<br>') : '—'],
+          ['rpath', s.rpaths.length ? s.rpaths.join('<br>') : '—'],
+          ['headerpad 余量', room + ' 字节（可插入加载命令）'],
+          ['代码签名', sig.present ? ('有 · ' + (sig.adhoc ? 'ad-hoc 假签名' : '有证书标识') + ' · flags=' + Core.hex(sig.cdFlags, 4)) : '无'],
+          ['加密 (cryptid)', s.encrypted ? ('是 · ' + s.cryptid) : '否'],
+          ['UUID', s.uuid || '—']
+        ];
+        return '<div class="card"><div class="card-h">' + s.arch + '</div><table class="kv">' +
+          cells.map(([k, v]) => '<tr><th>' + k + '</th><td>' + v + '</td></tr>').join('') + '</table></div>';
+      }).join('');
+      box.innerHTML = rows;
+      $('#dy-actions').style.display = 'block';
+      const s = Core.thinSlice(buf, parsed.slices[0]);
+      $('#dy-hex').textContent = Array.from(s.subarray(0, 64)).map(b => b.toString(16).padStart(2, '0')).join(' ') + '  …';
+    },
+    patch(mode) {
+      try {
+        const { buf, parsed } = state.dylib;
+        const slice = parsed.fat ? parsed.slices[0] : parsed.slices[0];
+        let out;
+        if (mode === 'rename') {
+          const nv = $('#dy-id').value.trim();
+          if (!nv) throw new Error('请填写新 install name');
+          out = Core.patchDylibName(buf, slice, nv, 'id');
+          ok('install name 已改写为 ' + nv);
+        } else {
+          const p = $('#dy-dep').value.trim();
+          if (!p) throw new Error('请填写依赖路径');
+          out = Core.injectLoadDylib(buf, slice, p, $('#dy-weak').checked);
+          ok('已插入 LC_LOAD_DYLIB: ' + p + '（注意：需要重新签名后才能被 iOS 加载）');
+        }
+        if (parsed.fat) warn('fat 二进制只改写了第 1 个 slice');
+        state.dylib.buf = out;
+        state.dylib.parsed = Core.parseMachO(out);
+        download(state.dylib.name.replace(/(\.dylib)?$/, '.patched$1'), out);
+        DY.render();
+      } catch (e) { fail(e.message); }
+    },
+    exportSlice() {
+      try {
+        const { buf, parsed } = state.dylib;
+        const idx = +$('#dy-slice').value || 0;
+        const s = parsed.slices[idx];
+        if (!s) throw new Error('没有该 slice');
+        const out = new Uint8Array(Core.thinSlice(buf, s));
+        download(state.dylib.name.replace(/(\.dylib)?$/, '') + '.' + s.arch + (parsed.fat ? '.thin' : '.copy'), out);
+      } catch (e) { fail(e.message); }
+    },
+    sliceOptions() {
+      const sel = $('#dy-slice');
+      if (!sel || !state.dylib) return;
+      sel.innerHTML = state.dylib.parsed.slices.map((s, i) => '<option value="' + i + '">' + (s.arch || ('slice ' + i)) + ' · ' + s.filetypeName + '</option>').join('');
+    }
+  };
+
+  /* ============================================================= IPA */
+  const IPA = {
+    init() {
+      $$('input[name="ipa-mode"]').forEach(r => r.addEventListener('change', () => IPA.modeSwitch()));
+      $('#ipa-folder').addEventListener('change', async (e) => {
+        if (e.target.files.length) await IPA.loadFolder(Array.from(e.target.files));
+        e.target.value = '';
+      });
+      wireDrop($('#ipa-drop'), async (files) => {
+        const zip = files.find(f => /\.(ipa|tipa|zip)$/i.test(f.name));
+        if (zip) await IPA.loadIpa(zip);
+        else if (files.length) warn('请拖入所需的 .ipa / .zip，或使用“选择 .app 文件夹”');
+      });
+      $('#ipa-load').addEventListener('click', () => $('#ipa-input').click());
+      $('#ipa-input').addEventListener('change', async (e) => {
+        if (e.target.files[0]) await IPA.loadIpa(e.target.files[0]);
+        e.target.value = '';
+      });
+      $('#ipa-build').addEventListener('click', IPA.build);
+    },
+    modeSwitch() {
+      const m = ($('input[name="ipa-mode"]:checked') || {}).value || 'folder';
+      $('#ipa-folder-box').style.display = m === 'folder' ? 'block' : 'none';
+      $('#ipa-repack-box').style.display = m === 'folder' ? 'none' : 'block';
+    },
+    async loadFolder(files) {
+      // 找到 .app 根目录
+      const paths = files.map(f => f.webkitRelativePath || f.name);
+      let appDir = null;
+      for (const p of paths) {
+        const i = p.indexOf('.app/');
+        if (i >= 0) {
+          const cand = p.slice(0, i + 4);
+          if (!appDir || cand.length < appDir.length) appDir = cand;
+        }
+      }
+      if (!appDir) return fail('选中的文件夹里没有 .app（请选中 .app 的父目录或 .app 本身）');
+      state.ipaFolder = [];
+      for (const f of files) {
+        const p = f.webkitRelativePath || f.name;
+        const i = p.indexOf(appDir);
+        if (i < 0) continue;
+        const rel = p.slice(i + appDir.length + 1);
+        if (!rel) continue;
+        state.ipaFolder.push({ rel, data: await readFile(f), mode: f.name === 'Info.plist' ? 0o644 : 0o644, name: f.name });
+      }
+      state.ipaApp = appDir.split('/').pop();
+      // 读 Info.plist 拿可执行名
+      const info = state.ipaFolder.find(x => x.rel === 'Info.plist');
+      let exec = null, bundleId = null, version = null;
+      if (info) {
+        try {
+          const pl = Core.plistParse(info.data);
+          exec = pl.CFBundleExecutable || null;
+          bundleId = pl.CFBundleIdentifier || null;
+          version = pl.CFBundleShortVersionString || pl.CFBundleVersion || null;
+          ok('Info.plist: ' + (bundleId || '?') + ' v' + (version || '?') + ' exec=' + (exec || '?') + (Core.isBinaryPlist(info.data) ? ' (binary)' : ' (xml)'));
+        } catch (e) { warn('Info.plist 解析失败：' + e.message); }
+      } else warn('该 .app 根目录没有 Info.plist');
+      // 给可执行文件加 0755
+      const tgt = exec ? state.ipaFolder.find(x => x.rel === exec) || state.ipaFolder.find(x => x.rel === exec + '.debug.dylib') : null;
+      const mainBin = state.ipaFolder.find(x => x.rel === exec) || state.ipaFolder.find(x => !/\.(plist|png|jpg|jpeg|car|nib|strings|dylib|json|txt|css|js|html|ttf|otf)$/i.test(x.rel));
+      if (mainBin) { mainBin.mode = 0o755; ok('主程序设为 0755：' + mainBin.rel); }
+      log('文件夹载入 ' + state.ipaFolder.length + ' 个文件，app=' + state.ipaApp);
+    },
+    async loadIpa(file) {
+      try {
+        log('读取 ' + file.name + ' …');
+        const buf = await readFile(file);
+        const zip = await Core.zipRead(buf);
+        state.ipaEntries = zip.entries;
+        state.ipaName = file.name;
+        const st = Core.analyzeIpaStructure(zip.entries);
+        ok('ipa 载入成功：' + zip.entries.length + ' 个条目，app=' + (st.appDirs.join(', ') || '无'));
+        st.problems.forEach(p => warn('结构问题：' + p));
+        IPA.renderStructure(st);
+        tab('ipa');
+      } catch (e) { fail('ipa 读取失败：' + e.message); }
+    },
+    renderStructure(st) {
+      const box = $('#ipa-struct');
+      if (!st) { box.innerHTML = '<div class="empty">未载入</div>'; return; }
+      box.innerHTML = '<table class="kv"><tr><th>app</th><td>' + (st.appDirs.join('<br>') || '—') + '</td></tr>' +
+        st.apps.map(a => '<tr><th>' + a.app + '</th><td>文件 ' + a.files + ' · Info.plist ' + (a.hasInfoPlist ? '有' : '无') + ' · _CodeSignature ' + (a.hasCodeSignature ? '有' : '无') + '</td></tr>').join('') +
+        '<tr><th>问题</th><td>' + (st.problems.length ? st.problems.join('<br>') : '未发现') + '</td></tr></table>';
+    },
+    entriesFromFolder() {
+      if (!state.ipaFolder) throw new Error('尚未选择 .app 文件夹');
+      const app = state.ipaApp;
+      const entries = [{ name: 'Payload/', isDir: true, mode: 0o40755 }, { name: 'Payload/' + app + '/', isDir: true, mode: 0o40755 }];
+      const seenDirs = new Set(['Payload/', 'Payload/' + app + '/']);
+      for (const f of state.ipaFolder) {
+        const parts = f.rel.split('/');
+        for (let i = 1; i < parts.length; i++) {
+          const d = 'Payload/' + app + '/' + parts.slice(0, i).join('/') + '/';
+          if (!seenDirs.has(d)) { seenDirs.add(d); entries.push({ name: d, isDir: true, mode: 0o40755 }); }
+        }
+        entries.push({ name: 'Payload/' + app + '/' + f.rel, data: f.data, mode: f.mode || (f.rel === f.name && !/\.[a-z0-9]+$/i.test(f.rel) ? 0o755 : 0o644) });
+      }
+      return entries;
+    },
+    async build() {
+      const mode = ($('input[name="ipa-mode"]:checked') || {}).value || 'folder';
+      try {
+        let entries;
+        if (mode === 'folder') {
+          entries = IPA.entriesFromFolder();
+        } else {
+          if (!state.ipaEntries) throw new Error('尚未载入现有 ipa');
+          entries = [];
+          const stripExt = $('#ipa-strip').checked;
+          const dropMac = $('#ipa-drop-mac').checked;
+          for (const e of state.ipaEntries) {
+            if (dropMac && (/^__MACOSX/.test(e.name) || /(^|\/)\._/.test(e.name))) continue;
+            if (stripExt && /^Payload\/[^/]+\.app\/(PlugIns|Watch|AppClips)\//.test(e.name)) continue;
+            if (e.isDir) { entries.push({ name: e.name, isDir: true, mode: 0o40755 }); continue; }
+            entries.push({ name: e.name, data: await e.bytes(), mode: e.mode || 0o644 });
+          }
+          // 注入 dylib
+          const injFile = $('#ipa-inj-input').files[0];
+          if (injFile) {
+            const dylibBuf = await readFile(injFile);
+            const target = $('#ipa-inj-path').value.trim() || ('@executable_path/Frameworks/' + injFile.name);
+            entries = await IPA.injectIntoEntries(entries, dylibBuf, injFile.name, target);
+          }
+        }
+        log('打包 ' + entries.length + ' 个条目 …');
+        const z = await Core.zipCreate(entries);
+        const name = ($('#ipa-outname').value.trim() || (mode === 'folder' ? (state.ipaApp || 'App') : state.ipaName.replace(/\.(ipa|zip|tipa)$/i, '')));
+        const ext = mode === 'folder' ? '.ipa' : '.ipa';
+        const out = name + (name.toLowerCase().endsWith(ext) ? '' : ext);
+        download(out, z.data, 'application/octet-stream');
+        if (!z.compressed) warn('当前环境不支持 deflate-raw，已使用 store（体积较大但完全合法）');
+      } catch (e) { fail('ipa 生成失败：' + e.message); }
+    },
+    async injectIntoEntries(entries, dylibBuf, dylibName, targetPath) {
+      const st = Core.analyzeIpaStructure(entries.map(e => ({ name: e.name })));
+      const appRoot = Core.findAppRoot(entries.map(e => ({ name: e.name })));
+      const infoEntry = entries.find(e => e.name === appRoot + '/Info.plist');
+      let execName = null;
+      if (infoEntry) {
+        const pl = Core.plistParse(infoEntry.data);
+        execName = pl.CFBundleExecutable || null;
+      }
+      if (!execName) throw new Error('无法从 Info.plist 得到 CFBundleExecutable');
+      const binPath = appRoot + '/' + execName;
+      const bin = entries.find(e => e.name === binPath);
+      if (!bin) throw new Error('找不到主程序 ' + binPath);
+      const parsed = Core.parseMachO(bin.data);
+      const slice = parsed.slices[0];
+      if (slice.encrypted) throw new Error('主程序是 App Store 加密包（cryptid=' + slice.cryptid + '），需要先解密才能注入');
+      const out = Core.injectLoadDylib(bin.data, slice, targetPath, false);
+      bin.data = out;
+      // 放进 Frameworks/
+      const fwDir = appRoot + '/Frameworks/';
+      if (!entries.find(e => e.name === fwDir)) entries.push({ name: fwDir, isDir: true, mode: 0o40755 });
+      entries = entries.filter(e => e.name !== fwDir + dylibName);
+      entries.push({ name: fwDir + dylibName, data: dylibBuf, mode: 0o644 });
+      ok('注入完成：LC_LOAD_DYLIB=' + targetPath + ' → ' + binPath + '（需重新签名）');
+      return entries;
+    }
+  };
+
+  /* ============================================================= TIPA */
+  const TIPA = {
+    init() {
+      $('#ti-load').addEventListener('click', () => $('#ti-input').click());
+      $('#ti-input').addEventListener('change', async (e) => {
+        if (e.target.files[0]) await TIPA.load(e.target.files[0]);
+        e.target.value = '';
+      });
+      wireDrop($('#ti-drop'), async (files) => { const f = files[0]; if (f) await TIPA.load(f); });
+      $('#ti-build').addEventListener('click', TIPA.build);
+    },
+    async load(file) {
+      try {
+        const buf = await readFile(file);
+        const zip = await Core.zipRead(buf);
+        state.tipa = { entries: zip.entries, name: file.name, buf };
+        const st = Core.analyzeIpaStructure(zip.entries);
+        ok('载入 ' + file.name + '：' + zip.entries.length + ' 条目，app=' + (st.appDirs.join(', ') || '无'));
+        const appRoot = st.appDirs[0] ? 'Payload/' + st.appDirs[0] : null;
+        let diag = { problems: st.problems.slice() };
+        if (!appRoot) throw new Error('没有 Payload/*.app，无法作为 ipa/tipa');
+        const infoEntry = zip.entries.find(e => e.name === appRoot + '/Info.plist');
+        if (!infoEntry) throw new Error('缺少 Info.plist');
+        const pl = Core.plistParse(await infoEntry.bytes());
+        const exec = pl.CFBundleExecutable;
+        diag.bundleId = pl.CFBundleIdentifier;
+        diag.version = pl.CFBundleShortVersionString || pl.CFBundleVersion;
+        diag.minOS = (pl.MinimumOSVersion || '—') + ' / platform ' + (pl['DTPlatformName'] || '—');
+        const binEntry = zip.entries.find(e => e.name === appRoot + '/' + exec);
+        if (!binEntry) diag.problems.push('找不到可执行文件 ' + appRoot + '/' + exec);
+        else {
+          const bin = await binEntry.bytes();
+          const parsed = Core.parseMachO(bin);
+          const s = parsed.slices[0];
+          diag.arch = parsed.slices.map(x => x.arch).join(', ');
+          diag.fat = parsed.fat;
+          diag.encrypted = s.encrypted;
+          diag.cryptid = s.cryptid;
+          diag.headroom = Core.headroom(s);
+          diag.sig = s.integrity;
+          if (!s.integrity.present) diag.problems.push('主程序没有 embedded code signature：TrollStore 需要已签名（ldid -S）的二进制');
+          if (s.integrity.present && !s.integrity.adhoc) diag.problems.push('主程序是真证书签名，TrollStore 安装通常需要 ldid 假签名（ad-hoc）');
+          if (s.encrypted) diag.problems.push('主程序被 App Store 加密（cryptid ≠ 0），必须先解密');
+          diag.ents = s.integrity.entitlements || null;
+        }
+        TIPA.render(diag);
+        tab('tipa');
+      } catch (e) { fail('tipa 分析失败：' + e.message); }
+    },
+    render(d) {
+      const rows = [
+        ['Bundle ID', d.bundleId || '—'],
+        ['版本', d.version || '—'],
+        ['最低系统 / 平台', d.minOS || '—'],
+        ['架构', d.arch || '—'],
+        ['加密', d.encrypted ? ('是 (cryptid=' + d.cryptid + ')，无法直接装') : '否'],
+        ['代码签名', d.sig && d.sig.present ? (d.sig.adhoc ? 'ad-hoc 假签名 ✓' : '有证书标识（可能需 ldid 重签）') : '无 ✗'],
+        ['签名 flags', d.sig && d.sig.cdFlags != null ? Core.hex(d.sig.cdFlags, 4) : '—'],
+        ['headerpad', d.headroom != null ? d.headroom + ' 字节' : '—']
+      ];
+      let ents = '';
+      if (d.ents) {
+        const keys = (d.ents.match(/<key>([^<]+)<\/key>/g) || []).map(s => s.replace(/<\/?key>/g, ''));
+        const want = ['platform-application', 'com.apple.private.skip-library-validation', 'get-task-allow', 'com.apple.security.exception.files.absolute-path.read-only'];
+        const got = want.filter(w => keys.includes(w));
+        ents = got.length ? got.map(k => '<code>' + k + '</code>').join(' ') : '（无关键特权）';
+        rows.push(['entitlements 关键项', ents]);
+      }
+      $('#ti-report').innerHTML = '<table class="kv">' + rows.map(([k, v]) => '<tr><th>' + k + '</th><td>' + v + '</td></tr>').join('') +
+        '<tr><th>检查结论</th><td>' + (d.problems.length ? '<span class="bad">' + d.problems.join('<br>') + '</span>' : '<span class="good">结构可用于 TrollStore 安装</span>') + '</td></tr></table>';
+      $('#ti-build').disabled = false;
+    },
+    async build() {
+      try {
+        if (!state.tipa) throw new Error('尚未载入 ipa');
+        const entries = [];
+        let skipped = 0;
+        for (const e of state.tipa.entries) {
+          if (/^__MACOSX/.test(e.name) || /(^|\/)\._/.test(e.name)) { skipped++; continue; }
+          if ($('#ti-strip').checked && /^Payload\/[^/]+\.app\/(PlugIns|Watch|AppClips)\//.test(e.name)) { skipped++; continue; }
+          if (e.isDir) entries.push({ name: e.name, isDir: true, mode: 0o40755 });
+          else entries.push({ name: e.name, data: await e.bytes(), mode: e.mode || 0o644 });
+        }
+        const z = await Core.zipCreate(entries);
+        const base = ($('#ti-outname').value.trim() || state.tipa.name.replace(/\.(ipa|tipa|zip)$/i, ''));
+        download(base + '.tipa', z.data);
+        if (skipped) info('剔除 ' + skipped + ' 个无效条目');
+        info('提示：tipa 只是 TrollStore 可直接识别的 ipa 外壳，签名仍取决于主程序自身。');
+      } catch (e) { fail('tipa 生成失败：' + e.message); }
+    }
+  };
+
+  /* ============================================================= 自检 */
+  async function selfCheck() {
+    const t = [];
+    const add = (name, fn) => { t.push({ name, fn }); };
+    add('crc32 参考值', async () => {
+      const v = Core.crc32(Core.enc('123456789'));
+      if (v !== 0xcbf43926) throw new Error('crc32 期望 0xcbf43926，得到 ' + Core.hex(v, 8));
+    });
+    add('gzip 往返', async () => {
+      const src = Core.enc('hello ios builder 中文 ' + 'x'.repeat(500));
+      const g = await Core.gzip(src);
+      if (g[0] !== 0x1f || g[1] !== 0x8b) throw new Error('gzip 魔数错误');
+      const back = await Core.gunzip(g);
+      if (Core.dec(back) !== Core.dec(src)) throw new Error('gunzip 内容不一致');
+    });
+    add('tar 往返', async () => {
+      const a = Core.tarCreate([{ path: './a.txt', data: Core.enc('AAA') }, { path: './dir/', type: '5' }, { path: './dir/b.bin', data: new Uint8Array([1, 2, 3, 4, 5]) }]);
+      const list = Core.tarList(a);
+      const names = list.map(x => x.path);
+      if (!names.includes('./a.txt') || !names.includes('./dir/b.bin')) throw new Error('tar 列表缺项: ' + names.join(','));
+    });
+    add('ar(.deb) 往返', async () => {
+      const ar = Core.arCreate([{ name: 'debian-binary', data: Core.enc('2.0\n') }, { name: 'control.tar.gz', data: new Uint8Array([1, 2, 3]) }]);
+      const list = Core.arList(ar);
+      if (list.length !== 2 || list[0].name !== 'debian-binary') throw new Error('ar 解析异常');
+      if (Core.dec(list[0].data) !== '2.0\n') throw new Error('ar 数据不一致');
+    });
+    add('deb 完整构建', async () => {
+      const r = await Core.buildDeb({
+        fields: { Package: 'com.selftest.demo', Name: 'SelfTest', Version: '1.0', Architecture: 'iphoneos-arm64', Maintainer: 'x <x@y.z>', Description: '自检包' },
+        files: [{ path: 'Library/MobileSubstrate/DynamicLibraries/libself.dylib', data: new Uint8Array([0xcf, 0xfa, 0xed, 0xfe]) }],
+        rootless: true
+      });
+      const chk = Core.debInfo(r.data);
+      if (chk.version !== '2.0') throw new Error('debian-binary 版本异常');
+      const ct = Core.arList(r.data).find(m => m.name === 'control.tar.gz');
+      const tar = await Core.gunzip(ct.data);
+      const list = Core.tarList(tar);
+      if (!list.some(x => x.path === './control')) throw new Error('control 未写入');
+      const dataTar = await Core.gunzip(Core.arList(r.data).find(m => m.name === 'data.tar.gz').data);
+      const dlist = Core.tarList(dataTar);
+      if (!dlist.some(x => x.path === 'var/jb/Library/MobileSubstrate/DynamicLibraries/libself.dylib')) throw new Error('rootless 载荷路径错误: ' + dlist.map(x => x.path).join(','));
+    });
+    add('zip 往返', async () => {
+      const z = await Core.zipCreate([
+        { name: 'Payload/', isDir: true, mode: 0o40755 },
+        { name: 'Payload/A.app/Info.plist', data: Core.enc('<plist></plist>'), mode: 0o644 },
+        { name: 'Payload/A.app/A', data: new Uint8Array([0xcf, 0xfa, 0xed, 0xfe]), mode: 0o755 }
+      ]);
+      const r = await Core.zipRead(z.data);
+      if (r.entries.length !== 3) throw new Error('条目数 ' + r.entries.length);
+      const info = r.entries.find(e => e.name.endsWith('Info.plist'));
+      if (Core.dec(await info.bytes()) !== '<plist></plist>') throw new Error('zip 内容不一致');
+      if ((r.entries.find(e => e.name === 'Payload/A.app/A').mode & 0o777) !== 0o755) throw new Error('权限位丢失');
+    });
+    add('inflate 纯 JS 解析', async () => {
+      const payload = Core.enc('inflate-selftest ' + 'abcdefgh'.repeat(40));
+      if (!(await Core.deflateSupported())) { t.push({ ok: true, name: 'inflate（跳过：环境无 deflate）' }); return; }
+      const comp = await Core.deflateRaw(payload);
+      const back = Core.inflateRaw(comp);
+      if (Core.dec(back) !== Core.dec(payload)) throw new Error('纯 JS inflate 结果不一致');
+    });
+    add('Mach-O 解析/改名/注入', async () => {
+      const buf = Core.buildTestDylib({ id: '/usr/lib/libold.dylib', pad: 0x200 });
+      let p = Core.parseMachO(buf);
+      const s = p.slices[0];
+      if (s.filetypeName !== 'MH_DYLIB') throw new Error('filetype 解析错误');
+      if (s.idDylib.path !== '/usr/lib/libold.dylib') throw new Error('install name 解析错误');
+      const renamed = Core.patchDylibName(buf, s, '/usr/lib/libnew.dylib', 'id');
+      p = Core.parseMachO(renamed);
+      if (p.slices[0].idDylib.path !== '/usr/lib/libnew.dylib') throw new Error('改名失败');
+      const injected = Core.injectLoadDylib(renamed, p.slices[0], '@executable_path/Frameworks/libx.dylib');
+      p = Core.parseMachO(injected);
+      if (p.slices[0].ncmds !== 3) throw new Error('ncmds 应为 3，得到 ' + p.slices[0].ncmds);
+      if (!p.slices[0].dylibs.some(d => d.path === '@executable_path/Frameworks/libx.dylib')) throw new Error('依赖未插入');
+      // 无 padding 应当报错
+      const tight = Core.buildTestDylib({ pad: 0 });
+      let threw = false;
+      try { Core.injectLoadDylib(tight, Core.parseMachO(tight).slices[0], '@x/y.dylib'); } catch (e) { threw = true; }
+      if (!threw) throw new Error('无 headerpad 时未报错');
+    });
+    add('plist XML 解析', async () => {
+      const xml = '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.test.app</string><key>Array</key><array><integer>1</integer><true/></array></dict></plist>';
+      const o = Core.plistParseX(xml);
+      if (o.CFBundleIdentifier !== 'com.test.app') throw new Error('XML plist 解析失败');
+      if (o.Array[0] !== 1 || o.Array[1] !== true) throw new Error('数组解析失败');
+    });
+
+    $('#selftest-out').innerHTML = '';
+    let pass = 0, failN = 0;
+    for (const c of t) {
+      try {
+        await c.fn();
+        pass++;
+        $('#selftest-out').insertAdjacentHTML('beforeend', '<div class="t ok">✓ ' + c.name + '</div>');
+      } catch (e) {
+        failN++;
+        $('#selftest-out').insertAdjacentHTML('beforeend', '<div class="t err">✗ ' + c.name + ' — ' + e.message + '</div>');
+      }
+    }
+    $('#selftest-out').insertAdjacentHTML('beforeend', '<div class="t ' + (failN ? 'err' : 'ok') + '"><b>结果：' + pass + ' 通过 / ' + failN + ' 失败</b></div>');
+    log('自检完成：' + pass + ' 通过 / ' + failN + ' 失败', failN ? 'err' : 'ok');
+    return { pass, fail: failN };
+  }
+  window.__iosBuilderSelfCheck = selfCheck;
+
+  /* ============================================================= 启动 */
+  document.addEventListener('DOMContentLoaded', () => {
+    DEB.init();
+    DY.init();
+    IPA.init();
+    TIPA.init();
+    IPA.modeSwitch();
+    DEB.render();
+    tab('deb');
+    $('#run-selftest').addEventListener('click', () => selfCheck());
+    const origRender = DY.render;
+    DY.render = function () { origRender(); DY.sliceOptions(); };
+    log('就绪：全部处理在本机浏览器内完成，文件不会上传。点“运行自检”可验证内置引擎。');
+    if (/[?&#]selftest/.test(location.href)) selfCheck().catch(e => fail('自检异常：' + e.message));
+  });
+})();
+</script>
+</body>
+</html>
